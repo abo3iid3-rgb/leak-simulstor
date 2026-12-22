@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>محاكي اكتشاف التسريبات</title>
+<meta name="description" content="محاكي تدريبي ثلاثي الأبعاد لاكتشاف تسريبات المياه بأجهزة الفحص، يشتغل على الجوال والكمبيوتر.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--navy:#002b5b;--deep:#001e3e;--cy:#38c3f5;--ink:#f2f8fc;--mute:#b4cee0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#bcd9ea;color:var(--ink);font:16px/1.5 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,select{font:500 15px/1.2 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;color:var(--ink);background:rgba(0,43,91,.92);border:1px solid #4c83ab;border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{background:#0b4a83}button[aria-pressed=true]{background:var(--cy);color:#00182f;border-color:var(--cy)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--cy);height:28px}
+#top{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;pointer-events:none}#top>*{pointer-events:auto}
+#stat{background:rgba(0,30,62,.88);border-radius:8px;padding:9px 14px;font-size:15px}#stat b{color:var(--cy)}#vol{width:90px}
+#side{position:absolute;top:66px;right:10px;pointer-events:none;text-align:center}#map{width:180px;height:138px;border-radius:8px;display:block}#where{background:rgba(0,30,62,.88);border-radius:8px;margin-top:6px;padding:4px 10px;font-size:14px}
+#dot{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,30,62,.7);pointer-events:none}
+#bottom{position:absolute;inset:auto 0 0;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}#bottom button{pointer-events:auto}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#acts button{background:#fff;color:#00254d;border-color:#fff;font-weight:700}#acts kbd{font:500 13px/1 inherit;font-family:inherit;opacity:.6}.touch kbd{display:none}
+#meter{position:absolute;left:10px;top:66px;width:240px;background:rgba(0,30,62,.94);border:1px solid #4c83ab;border-radius:12px;padding:12px;direction:rtl}
+#meter .n{display:flex;align-items:baseline;justify-content:center;gap:8px}#num{font-size:44px;line-height:1;font-weight:700;color:var(--cy);font-variant-numeric:tabular-nums}#unit,#note{color:var(--mute);font-size:14px}#note{text-align:center}#unit{direction:ltr;display:inline-block}
+.track{height:10px;border-radius:5px;background:#1b466c;overflow:hidden;margin:8px 0}#fillbar{height:100%;width:0;background:linear-gradient(90deg,#1f8fd0,#ffd34d 65%,#ff4a3d);background-size:216px 100%}
+#wave{width:100%;height:46px;border-radius:6px;display:block;margin-top:8px}#filters{font-size:14px;margin-top:6px}#filters label{display:block}
+#thermo{position:absolute;left:50%;top:50%;width:min(62vw,560px);height:min(48vh,400px);transform:translate(-50%,-50%);border:10px solid #14202b;outline:2px solid #4c83ab;border-radius:14px;pointer-events:none}#thermo select{position:absolute;bottom:8px;left:8px;pointer-events:auto}
+#toast{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 24px));background:#fff;color:#00254d;font-weight:500;padding:10px 18px;border-radius:10px;text-align:center;pointer-events:none}
+#gauge{position:absolute;left:10px;top:66px;width:240px;background:rgba(0,30,62,.95);border:1px solid #4c83ab;border-radius:12px;padding:12px;text-align:center;font-size:14px}#gauge>b{font-size:16px}#gmat{color:var(--mute)}#dial{width:100%;display:block;margin:6px 0 0}#gauge .n{display:flex;justify-content:center;align-items:baseline;gap:6px}#gnum{font-size:32px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}#gauge[data-s=ok] #gnum,#gauge[data-s=ok] #gstate{color:#5fe39a}#gauge[data-s=high] #gnum,#gauge[data-s=high] #gstate{color:#ffb84d}#gauge button,#gauge select{width:100%;margin-top:8px}#pump{background:var(--cy);color:#00182f;border-color:var(--cy);font-weight:700;touch-action:none}#pump:active{background:#fff}.two{display:flex;gap:8px}#gauge .two button{padding-inline:6px}#pump small{font-weight:400;font-size:13px}button:disabled{opacity:.45;cursor:default}#air2,#swap2{pointer-events:auto;width:100%;margin-top:6px}#chip{background:rgba(0,30,62,.92);border-radius:8px;margin-top:6px;padding:5px 10px;font-size:14px;border:2px solid #7e97ab}#chip[data-s=ok]{border-color:#2fc277}#chip[data-s=high]{border-color:#f2a413}
+#stick{display:none;position:absolute;left:18px;bottom:76px;width:124px;height:124px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(0,43,91,.45);touch-action:none;-webkit-touch-callout:none}#knob{position:absolute;inset:32px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,30,62,.5);pointer-events:none}.touch #stick{display:block}.incam #stick{display:none}
+.onlytouch{display:none}.touch .onlytouch{display:block}
+.cover{position:absolute;inset:0;background:rgba(0,24,50,.74);display:grid;place-items:center;padding:16px;overflow:auto;z-index:5}
+.card{background:var(--navy);border:1px solid #4c83ab;border-radius:14px;width:min(560px,100%);padding:22px;max-height:calc(100dvh - 32px);overflow:auto;-webkit-user-select:text;user-select:text}.card h1{margin:0 0 8px;font-size:clamp(28px,5vw,38px);line-height:1.2}.card h2{margin:0;font-size:24px}.card p{margin:8px 0;color:#dcebf6}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}#start{width:100%;min-height:56px;font-size:19px;font-weight:700;background:var(--cy);color:#00182f;border-color:var(--cy);margin-top:10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:12px 0}.opts button{text-align:start;padding:10px 14px}.opts small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:4px}.card select{width:100%}.checks{display:grid;gap:6px;margin:12px 0}.checks label{display:flex;gap:10px;align-items:center;min-height:44px;padding:6px 12px;border:1px solid #4c83ab;border-radius:8px;cursor:pointer}.checks input{width:20px;height:20px;flex:none;accent-color:var(--cy)}.main{width:100%;min-height:50px;background:var(--cy);color:#00182f;border-color:var(--cy);font-weight:700}#sr{color:#ffd27a}#who,#rt{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--deep);border:1px solid #4c83ab;border-radius:8px;padding:9px 12px;margin:4px 0 8px}#rt{resize:vertical;font-size:15px}.big{font-size:38px;font-weight:700;color:var(--cy)!important}.row{border-top:1px solid #2d5f8a;padding:9px 0;font-size:15px}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}#probe{width:100%;margin-top:8px}#mdial{width:min(260px,70%);display:block;margin:8px auto}#mnote{text-align:center;font-weight:700}
+.incam #bottom,.incam #dot,.incam #thermo,.incam #air2,.incam #swap2,.incam #chip,.incam #meter,.incam #gauge,.incam #where{display:none}.incam #toast{bottom:200px}#campanel{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(440px,calc(100vw - 20px));background:rgba(0,30,62,.95);border:1px solid #4c83ab;border-radius:12px;padding:12px}#campanel .n{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}#campanel .n b{font-size:28px;line-height:1.1;color:var(--cy);font-variant-numeric:tabular-nums}#campanel select{width:100%;margin-bottom:8px}#campanel .two button{flex:1;min-height:52px;touch-action:none}#cf{background:var(--cy);color:#00182f;border-color:var(--cy);font-weight:700}
+.card table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.card th,.card td{text-align:start;padding:7px 4px;border-bottom:1px solid #2d5f8a}.card th{color:var(--mute);font-weight:500}.card details{border-top:1px solid #2d5f8a;padding:4px 0}.card summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.card input[type=text],.card input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--deep);border:1px solid #4c83ab;border-radius:8px;padding:9px 12px;margin:4px 0 8px}.card .pr{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center}.lr{display:flex;gap:10px;align-items:center}.lr span{flex:1;overflow-wrap:anywhere}.lr .pt{font-size:22px;color:var(--cy)}.warn{color:#ffd27a!important}.opts .main{text-align:center}
+#try{width:100%;margin-top:8px}
+#more{display:none;width:100%;margin-top:8px;min-height:40px}@media(max-width:760px),(max-height:480px){#more:not([hidden]){display:block}#meter:not(.open) #filters{display:none}}
+@media(max-width:760px){#wave{height:32px}#top{gap:6px;padding:8px}#top button,#top select{font-size:13px;padding:5px 7px;min-height:40px}#top select{padding-left:22px}#stat{padding:7px 8px;font-size:13px}#vol{display:none}#side{top:104px;right:8px;width:140px}#side button{padding:5px;font-size:14px;min-height:42px}#map{width:112px;height:86px}#where{font-size:13px;padding:3px 6px}#meter,#gauge{top:104px;left:8px;width:186px;padding:9px}#dial{width:78%;margin-inline:auto}#gnum{font-size:26px}#gauge button,#gauge select{min-height:40px;margin-top:6px}#chip{font-size:13px;max-width:180px;padding:3px 6px}#num{font-size:34px}#thermo{width:88vw;height:36vh}#toast{bottom:170px;font-size:15px}.bar{gap:5px}.bar button{padding:6px 8px;font-size:14px}kbd{display:none}}
+@media(max-height:480px){#side{top:58px}#meter{top:58px;width:180px}#gauge{top:56px;width:200px;max-height:calc(100dvh - 62px);overflow:auto}#dial{width:50%}#num{font-size:30px}#wave{height:30px}#toast{bottom:118px}#bottom{gap:6px;padding:6px}#thermo{height:60vh}}
+.touch #acts{align-self:flex-start;flex-direction:column;align-items:flex-start;max-width:calc(100vw - 170px)}.touch #gauge{left:auto;right:8px}.touch.rig #side,.touch.rig #a-kit{display:none}.touch #toast{bottom:222px}
+@media(min-height:481px) and (max-width:760px){.touch.rig #toast{left:8px;transform:none;max-width:calc(100vw - 210px);font-size:14px;padding:8px 10px}}
+@media(max-height:620px){.touch #wave,.touch #more:not([hidden]){display:none}}
+@media(max-height:720px){.touch #dial{width:48%}.touch #gauge button{min-height:38px;margin-top:5px}}
+@media(max-height:480px){#vol{display:none}.touch #stick{bottom:10px;width:104px;height:104px}.touch #knob{inset:25px}.touch .bar button{padding:6px 9px;font-size:14px}
+.touch #wave,.touch #more:not([hidden]){display:none}.touch #meter{padding:6px 10px;width:220px}.touch #meter .track{margin:4px 0}.touch #probe{margin-top:4px;min-height:38px}.touch #note{font-size:13px;line-height:1.3}
+.touch #acts{position:absolute;right:8px;bottom:60px;max-width:280px}.touch.rig #acts{right:216px}.touch #toast{bottom:62px;max-width:calc(100vw - 440px)}
+.touch #gauge{padding:6px 10px}.touch #gmat,.touch #pump small{display:none}.touch #dial{width:36%;margin-top:2px}.touch #gnum{font-size:22px}.touch #gauge button{min-height:32px;margin-top:4px;padding-block:3px}}
+</style>
+</head>
+<body>
+<canvas id="world" tabindex="0" aria-label="جولة ثلاثية الأبعاد داخل المبنى"></canvas>
+<div id="thermo" hidden><select id="pal" aria-label="لوحة الألوان"><option value="0">حديدي</option><option value="1">رمادي</option></select></div>
+<div id="dot"></div>
+<div id="top"><div id="stat">انصلح <b id="count"></b>، فتحات غلط <b id="wrong"></b>، تأكد <b id="sure"></b></div>
+<select id="mode" aria-label="الوضع"><option value="train">تدريب</option><option value="exam">اختبار</option></select>
+<button id="xray" aria-pressed="false">أشعة سينية</button><button id="menu">القائمة</button><button id="finish">النتيجة</button>
+<button id="mute" aria-pressed="false">الصوت شغال</button><input id="vol" type="range" min="0" max="100" value="80" aria-label="مستوى الصوت"></div>
+<div id="side"><canvas id="map" width="180" height="138"></canvas><div id="where"></div><div id="chip" hidden></div><button id="air2" data-act="air" hidden>سكّر الهواء <kbd>G</kbd></button><button id="swap2" data-act="swap" hidden>اعكس الحقن <kbd>H</kbd></button></div>
+<div id="gauge" hidden><b id="gline"></b><div id="gmat"></div><canvas id="dial" width="380" height="330"></canvas><div class="n"><span id="gnum"></span><span>بار</span></div><div id="gstate" role="status"></div><button id="pump">عبّ موية <small>(اضغط مع الاستمرار)</small></button><div class="two"><button id="bleed" data-act="bleed">طلّع الهواء</button><button id="inject" data-act="inject">احقن هواء</button><button id="air" data-act="air" hidden>سكّر الهواء <kbd>G</kbd></button><button id="swap" data-act="swap" hidden>اعكس الحقن</button></div><button id="tgas" data-act="gas">احقن غاز تتبع <kbd>T</kbd></button><div class="two"><button data-act="vent">نفّس <kbd>Z</kbd></button><button data-act="detach">فك <kbd>V</kbd></button></div></div>
+<div id="meter" hidden><div class="n"><span id="num">--</span><span id="unit"></span></div><div class="track"><div id="fillbar"></div></div><div id="note"></div><canvas id="wave" width="260" height="46"></canvas><div id="probes" hidden><select id="probe" aria-label="مجس السماعة"><option value="rod">عصا تلامس</option><option value="ground">ميكروفون أرضي</option><option value="hydro">هيدروفون</option></select></div>
+<button id="more" aria-expanded="false">الفلاتر</button><div id="filters"><label for="hp">يقطع اللي تحت <b id="hpv">100</b> هرتز</label><input id="hp" type="range" min="30" max="1000" step="10" value="100"><label for="lp">يقطع اللي فوق <b id="lpv">8000</b> هرتز</label><input id="lp" type="range" min="200" max="8000" step="50" value="8000"></div></div>
+<div id="campanel" hidden><div class="n"><b><span id="cdist">0.0</span> م</b><span id="cwhere"></span></div><select id="croute" aria-label="وجهة الكاميرا"></select><div class="two"><button id="cf">قدّم</button><button id="cb">ارجع</button><button id="cx">اطلع</button></div></div>
+<div id="stick" role="img" aria-label="عصا المشي"><div id="knob"></div></div>
+<div id="toast" role="status" hidden></div>
+<div id="bottom"><div class="bar" id="acts"><button id="a-kit" data-act="kit" hidden>شبّك الجهاز <kbd>V</kbd></button><button id="a-cam" data-act="cam" hidden>دخّل الكاميرا <kbd>K</kbd></button><button id="a-meter" data-act="meter" hidden>افحص العداد <kbd>M</kbd></button><button id="a-door" data-act="door" hidden>افتح الباب <kbd>E</kbd></button><button id="a-open" data-act="open" hidden>اكشف <kbd>C</kbd></button><button id="a-diagnose" data-act="diagnose" hidden>شخّص <kbd>F</kbd></button><button id="a-fix" data-act="fix" hidden>أصلح <kbd>R</kbd></button></div>
+<div class="bar" role="group" aria-label="الأجهزة"><button data-d="ear">بدون</button><button data-d="sound">السماعة</button><button data-d="heat">الحرارية</button><button data-d="wet">الرطوبة</button><button data-d="gas">الغاز</button><button id="low" aria-pressed="false">انزل <kbd>Q</kbd></button></div></div>
+<div id="intro" class="cover"><div class="card"><h1>محاكي اكتشاف التسريبات</h1><p>فيه تسريبات مخفية: أسفل الجدران، أو في السقف تحت دورة مياه أو مطبخ.</p><p>شبّك الجهاز على محبس الخط، وعبّه موية وراقب الجيج. إذا نزل، احقن هواء خفيف ودوّر صوت الفقاعات بالسماعة. الصرف ينفحص بالموية وجهاز الرطوبة. الأفضل تلبس سماعة أذن.</p><p class="onlytouch">العصا اللي تحت يسار الشاشة للمشي، واسحب بإصبعك في أي مكان ثاني عشان تلف الكاميرا.</p><div class="lv" role="group" aria-label="المستوى"><button data-lv="easy">مبتدئ</button><button data-lv="mid">متوسط</button><button data-lv="hard">متقدم</button></div><button id="start">ابدأ وشغّل الصوت</button><button id="try">جرب السماعة أول</button></div></div>
+<div id="sheet" class="cover" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="head"><h2 id="sheetTitle"></h2><button id="close">إغلاق</button></div><div id="sheetBody"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Single source of truth for the building. Metres. x = east, z = south, h = height above that floor's tile.
+// The review page draws it; the 3D prototype will build its geometry and instrument readings from it.
+const BUILDING = (() => {
+  const FH = 3.6;            // floor to floor
+  const CEIL = 2.7;          // false ceiling height
+  const SLAB = [3.3, 3.5];   // structural slab, then screed + tile up to 3.6
+  const W = 14, D = 10;
+
+  // One letter per 1 m cell. A wall is generated wherever two neighbouring letters differ.
+  const floors = [
+    { name: 'الدور الأرضي', grid: [
+      'KKKKLLSBBBPPPP',
+      'KKKKLLLBBBPPPP',
+      'KKKKLLLBBBPPPP',
+      'KKKKHHHHHHHPPP',
+      'DDDDHHHTTTMMMM',
+      'DDDDHHHTTTMMMM',
+      'DDDDHHHTTTMMMM',
+      'DDDDHHHTTTMMMM',
+      'DDDDHHHGGGMMMM',
+      'DDDDHHHGGGMMMM'],
+      rooms: { K: ['المطبخ', 'wet'], L: ['الغسيل', 'wet'], S: ['منور', 'shaft'], B: ['دورة مياه', 'wet'], P: ['المضخات', 'plant'],
+        H: ['المدخل', 'dry'], D: ['المعيشة', 'dry'], T: ['السلم', 'stair'], M: ['المجلس', 'dry'], G: ['حمام ضيوف', 'wet'] } },
+    { name: 'الدور الأول', grid: [
+      'KKKKCCSBBBNNNN',
+      'KKKKCCCBBBNNNN',
+      'KKKKCCCBBBNNNN',
+      'KKKKHHHHHHNNNN',
+      'DDDDHHHTTTNNNN',
+      'DDDDHHHTTTRRRR',
+      'DDDDHHHTTTRRRR',
+      'DDDDHHHTTTRRRR',
+      'DDDDHHHHHHRRRR',
+      'DDDDHHHHHHRRRR'],
+      rooms: { K: ['المطبخ', 'wet'], C: ['حمام مشترك', 'wet'], S: ['منور', 'shaft'], B: ['حمام رئيسي', 'wet'], N: ['نوم رئيسية', 'dry'],
+        H: ['الصالة والممر', 'dry'], D: ['المعيشة', 'dry'], T: ['السلم', 'stair'], R: ['غرفة نوم', 'dry'] } },
+    { name: 'الدور الثاني', grid: [
+      'KKKKLLSBBBYYYY',
+      'KKKKLLLBBBYYYY',
+      'KKKKLLLBBBYYYY',
+      'KKKKHHHHHHYYYY',
+      'AAAAHHHTTTYYYY',
+      'AAAAHHHTTTYYYY',
+      'AAAAHHHTTTYYYY',
+      'AAAAHHHTTTYYYY',
+      'AAAAHHHHHHYYYY',
+      'AAAAHHHHHHYYYY'],
+      rooms: { K: ['المطبخ', 'wet'], L: ['الغسيل', 'wet'], S: ['منور', 'shaft'], B: ['دورة مياه', 'wet'], Y: ['السطح', 'terrace'],
+        H: ['الصالة والممر', 'dry'], A: ['غرفة نوم', 'dry'], T: ['السلم', 'stair'] } },
+  ];
+
+  // [floor, axis, line, at, width, kind, sill, head]. axis 'x': the wall lies on x=line and runs along z.
+  const o = (f, axis, line, at, w, kind, sill = 0, head = 2.1) => ({ f, axis, line, at, w, kind, sill, head });
+  const win = (f, axis, line, at, w = 1) => o(f, axis, line, at, w, 'window', 1.1, 2.2);
+  const hiwin = (f, axis, line, at) => o(f, axis, line, at, 1, 'window', 1.7, 2.3);
+  const openings = [
+    o(0,'z',10,5,1,'door'), o(0,'x',4,3,1,'door'), o(0,'z',3,5,1,'door'), o(0,'z',3,8,1,'door'), o(0,'z',3,10,1,'door'),
+    o(0,'z',4,10,1,'door'), o(0,'x',7,8,1,'door'), o(0,'x',14,3,1,'door'), o(0,'x',4,6,2,'open',0,2.5), o(0,'z',4,7,3,'open',0,3.6),
+    win(0,'x',0,1,2), win(0,'x',0,5), win(0,'x',0,7), win(0,'z',10,1,2), win(0,'x',14,5), win(0,'x',14,7), win(0,'z',10,11,2),
+    hiwin(0,'z',0,9), hiwin(0,'z',0,13), hiwin(0,'z',10,7),
+    o(1,'x',4,3,1,'door'), o(1,'z',3,5,1,'door'), o(1,'x',10,1,1,'door'), o(1,'x',10,3,1,'door'), o(1,'x',10,8,1,'door'),
+    o(1,'x',4,6,2,'open',0,2.5), o(1,'z',4,7,3,'open',0,3.6),
+    win(1,'x',0,1,2), win(1,'x',0,5), win(1,'x',0,7), win(1,'z',10,1,2), win(1,'z',10,5), win(1,'z',10,8), win(1,'x',14,1,2), win(1,'x',14,7), win(1,'z',10,11,2),
+    hiwin(1,'z',0,9), hiwin(1,'z',0,5),
+    o(2,'x',4,3,1,'door'), o(2,'z',3,5,1,'door'), o(2,'z',3,8,1,'door'), o(2,'x',10,3,1,'door'), o(2,'x',4,6,1,'door'), o(2,'z',4,7,3,'open',0,3.6),
+    win(2,'x',0,1,2), win(2,'x',0,5), win(2,'x',0,7), win(2,'z',10,1,2), win(2,'z',10,5), win(2,'z',10,8), win(2,'x',10,8),
+    hiwin(2,'z',0,9), hiwin(2,'z',0,5),
+  ];
+
+  // U stair in the T cells: enter from the z=4 side, half landing at the far end.
+  const stair = { x: 7, z: 4, w: 3, d: 4, risers: 20, rise: 0.18, tread: 0.29, landing: 1.2 };
+
+  // What the trainee can see. wall = side of the room the item is fixed to.
+  const fx = (f, type, name, x, z, wall) => ({ f, type, name, x, z, wall });
+  const bath = f => [fx(f,'wc','مرحاض',7.5,0,'n'), fx(f,'basin','مغسلة',8.7,0,'n'), fx(f,'shower','دش',10,.65,'e')];
+  const fixtures = [
+    ...bath(0), ...bath(1), ...bath(2),
+    ...[0,1,2].flatMap(f => [fx(f,'sink','مجلى',1.6,0,'n'), fx(f,'dish','غسالة صحون',2.5,0,'n')]),
+    ...[0,2].flatMap(f => [fx(f,'heater','سخان',4.65,0,'n'), fx(f,'sink','حوض خدمة',5.6,0,'n'), fx(f,'washer','غسالة',4,1.5,'w')]),
+    fx(1,'wc','مرحاض',4.6,0,'n'), fx(1,'basin','مغسلة',5.5,0,'n'), fx(1,'heater','سخان',4,1.3,'w'), fx(1,'shower','دش',4,2.35,'w'),
+    fx(0,'basin','مغسلة',8,10,'s'), fx(0,'wc','مرحاض',9.3,10,'s'), fx(0,'tap','حنفية الحوش',3.4,10,'n'),
+    fx(0,'pump','مضخة الرفع',10.7,.6,''), fx(0,'gtank','خزان أرضي',12.45,1.5,''), fx(0,'meter','العداد',14.8,11.8,''),
+    fx(2,'rtank','خزان علوي',12.3,2,''), fx(2,'pump','مضخة ضغط',10.7,2,''),
+  ];
+  const hatches = [
+    ...[0,1,2].map(f => ({ f, name: 'باب المنور', x: 6.5, z: 1, kind: 'shaft' })),
+    { f: 0, name: 'غطاء الخزان الأرضي', x: 12.9, z: 2.2, kind: 'floor' },
+    { f: 0, name: 'غرفة العداد', x: 14.8, z: 11.8, kind: 'floor' },
+    { f: 0, name: 'غرفة تفتيش 1', x: 6.5, z: -.8, kind: 'floor' },
+    { f: 0, name: 'غرفة تفتيش 2', x: -.8, z: 11.5, kind: 'floor' },
+    ...[0,1,2].map(f => ({ f, name: 'فتحة سقف', x: 9, z: 1.5, kind: 'ceiling' })),
+  ];
+  const plot = { x0: -1.5, z0: -1.5, x1: 15.5, z1: 13 };
+  const gtank = { x0: 11.2, x1: 13.7, z0: .3, z1: 2.7, y0: -2.2, y1: -.25, mat: 'concrete' };
+
+  const materials = {   // lo/hi/peak in Hz and reach in m: copied from the original simulator
+    ppr: { name: 'PPR', lo: 100, hi: 600, peak: 260, reach: .85 }, pvc: { name: 'UPVC', lo: 100, hi: 650, peak: 290, reach: 1 },
+    hdpe: { name: 'HDPE', lo: 80, hi: 550, peak: 220, reach: .85 }, copper: { name: 'نحاس', lo: 200, hi: 1500, peak: 950, reach: 2.3 },
+    steel: { name: 'فولاذ', lo: 200, hi: 2000, peak: 1100, reach: 2.6 }, iron: { name: 'حديد دكتايل', lo: 150, hi: 1500, peak: 720, reach: 1.9 },
+    concrete: { name: 'خرسانة', lo: 100, hi: 1000, peak: 350, reach: 1.2 } };
+  const systems = { supply: 'تغذية من العداد', lift: 'رفع للخزان العلوي', cold: 'بارد', hot: 'حار', drain: 'صرف' };
+
+  // ---- pipes: points are [x, z, h] on floor f, stored as absolute [x, y, z]
+  const pipes = [];
+  const pipe = (id, name, sys, mat, dn, f, from, pts) => pipes.push({ id, name, sys, mat, dn, f, from, pts: pts.map(([x, z, h]) => [x, +(h + f * FH).toFixed(4), z]) });
+
+  pipe('street', 'خط الشارع', 'supply', 'iron', 150, 0, null, [[-1.5,14,-1],[15.5,14,-1]]);
+  pipe('service', 'من العداد للخزان الأرضي', 'supply', 'hdpe', 32, 0, 'street', [[14.8,14,-1],[14.8,12.6,-.6],[14.8,1.5,-.6],[13.7,1.5,-.6]]);
+  pipe('suction', 'سحب المضخة', 'lift', 'steel', 40, 0, null, [[11.5,.6,-1.9],[11.5,.6,.35],[10.7,.6,.35]]);
+  pipe('lift', 'خط الرفع للخزان العلوي', 'lift', 'steel', 32, 0, 'suction', [[10.7,.6,.35],[10.7,.25,.35],[10.7,.25,3.05],[6.75,.25,3.05],[6.75,.25,2*FH+3.12],[10.25,.25,2*FH+3.12],[10.25,.25,2*FH+.15],[12.3,.25,2*FH+.15],[12.3,.8,2*FH+.15],[12.3,.8,2*FH+2.1],[12.3,1.15,2*FH+2.1]]);
+  pipe('main', 'الخط النازل الرئيسي', 'cold', 'ppr', 40, 2, null, [[11.3,2,.35],[10.7,2,.35],[10.7,2,-.06],[10.7,.35,-.06],[6.3,.35,-.06],[6.3,.3,-.06],[6.3,.3,-2*FH-.06]]);
+  pipe('main2', 'صاعد الدور الثاني', 'cold', 'ppr', 32, 2, 'main', [[6.3,.3,-.06],[6.3,.3,.4]]);
+
+  // Ground floor: distribution above the false ceiling, drops inside the walls.
+  { const f = 0, y = 2.95, yh = 3, drop = (id, name, sys, x, z, h, from) => { const Y = sys === 'hot' ? yh : y; pipe(id, name, sys, 'ppr', 20, f, from, [[x,z,Y],[x,0,Y],[x,0,h]]); };
+    pipe('g-c-w', 'بارد: المطبخ', 'cold', 'ppr', 25, f, 'main', [[6.3,.3,y],[6.3,.5,y],[1.5,.5,y],[1.5,0,y],[1.5,0,.55]]);
+    drop('g-c-dish', 'بارد: غسالة الصحون', 'cold', 2.5, .5, .4, 'g-c-w');
+    drop('g-c-heat', 'بارد: دخول السخان', 'cold', 4.5, .5, 1.7, 'g-c-w');
+    drop('g-c-serv', 'بارد: حوض الخدمة', 'cold', 5.5, .5, 1, 'g-c-w');
+    pipe('g-c-wash', 'بارد: الغسالة', 'cold', 'ppr', 20, f, 'g-c-w', [[4,.5,y],[4,1.5,y],[4,1.5,1]]);
+    pipe('g-c-e', 'بارد: دورة المياه', 'cold', 'ppr', 25, f, 'g-c-w', [[6.3,.4,y],[10,.4,y],[10,.6,y],[10,.6,1.1]]);
+    drop('g-c-wc', 'بارد: المرحاض', 'cold', 7.5, .4, .25, 'g-c-e');
+    drop('g-c-bas', 'بارد: المغسلة', 'cold', 8.6, .4, .55, 'g-c-e');
+    pipe('g-h-out', 'حار: خروج السخان', 'hot', 'ppr', 25, f, null, [[4.8,0,1.7],[4.8,0,yh],[4.8,.7,yh]]);
+    pipe('g-h-w', 'حار: المطبخ', 'hot', 'ppr', 20, f, 'g-h-out', [[4.8,.7,yh],[1.7,.7,yh],[1.7,0,yh],[1.7,0,.55]]);
+    pipe('g-h-e', 'حار: دورة المياه', 'hot', 'ppr', 20, f, 'g-h-out', [[4.8,.7,yh],[10,.7,yh],[10,.7,1.1]]);
+    drop('g-h-serv', 'حار: حوض الخدمة', 'hot', 5.7, .7, 1, 'g-h-e');
+    drop('g-h-bas', 'حار: المغسلة', 'hot', 8.8, .7, .55, 'g-h-e');
+    pipe('g-c-guest', 'بارد: حمام الضيوف تحت بلاط المدخل', 'cold', 'ppr', 25, f, 'main', [[6.3,.3,-.06],[6.3,9.85,-.06],[9.4,9.85,-.06],[9.4,10,-.06],[9.4,10,.25]]);
+    pipe('g-c-gbas', 'بارد: مغسلة الضيوف', 'cold', 'ppr', 20, f, 'g-c-guest', [[8.2,9.85,-.06],[8.2,10,-.06],[8.2,10,.55]]);
+    pipe('g-c-tap', 'بارد: حنفية الحوش', 'cold', 'ppr', 20, f, 'g-c-guest', [[6.3,9.85,-.06],[3.4,9.85,-.06],[3.4,10,-.06],[3.4,10,.6]]);
+  }
+  // First floor: copper under the tile, risers inside the walls. Hot sits 4 cm above cold where they cross.
+  { const f = 1, c = -.09, w = -.04, up = (id, name, sys, x, z, h, from) => { const y = sys === 'hot' ? w : c; pipe(id, name, sys, 'copper', 15, f, from, [[x,z,y],[x,0,y],[x,0,h]]); };
+    pipe('f-c-w', 'بارد: المطبخ', 'cold', 'copper', 22, f, 'main', [[6.3,.3,c],[6.3,.5,c],[1.5,.5,c],[1.5,0,c],[1.5,0,.55]]);
+    up('f-c-dish', 'بارد: غسالة الصحون', 'cold', 2.5, .5, .4, 'f-c-w');
+    up('f-c-wc1', 'بارد: مرحاض المشترك', 'cold', 4.35, .5, .25, 'f-c-w');
+    up('f-c-bas1', 'بارد: مغسلة المشترك', 'cold', 5.4, .5, .55, 'f-c-w');
+    pipe('f-c-heat', 'بارد: دخول السخان', 'cold', 'copper', 22, f, 'f-c-w', [[4,.5,c],[4,1.2,c],[4,1.2,1.7]]);
+    pipe('f-c-sh1', 'بارد: دش المشترك', 'cold', 'copper', 15, f, 'f-c-heat', [[4,1.2,c],[4,2.4,c],[4,2.4,1.1]]);
+    pipe('f-c-e', 'بارد: الحمام الرئيسي', 'cold', 'copper', 22, f, 'f-c-w', [[6.3,.4,c],[10,.4,c],[10,.6,c],[10,.6,1.1]]);
+    up('f-c-wc2', 'بارد: مرحاض الرئيسي', 'cold', 7.25, .4, .25, 'f-c-e');
+    up('f-c-bas2', 'بارد: مغسلة الرئيسي', 'cold', 8.6, .4, .55, 'f-c-e');
+    pipe('f-h-out', 'حار: خروج السخان', 'hot', 'copper', 22, f, null, [[4,1.4,1.7],[4,1.4,w],[4.3,1.4,w],[4.3,.7,w]]);
+    pipe('f-h-sh1', 'حار: دش المشترك', 'hot', 'copper', 15, f, 'f-h-out', [[4,1.4,1.1],[4,2.3,1.1]]);
+    pipe('f-h-w', 'حار: المطبخ', 'hot', 'copper', 15, f, 'f-h-out', [[4.3,.7,w],[1.7,.7,w],[1.7,0,w],[1.7,0,.55]]);
+    pipe('f-h-e', 'حار: الحمام الرئيسي', 'hot', 'copper', 22, f, 'f-h-out', [[4.3,.7,w],[10,.7,w],[10,.7,1.1]]);
+    up('f-h-bas1', 'حار: مغسلة المشترك', 'hot', 5.6, .7, .55, 'f-h-e');
+    up('f-h-bas2', 'حار: مغسلة الرئيسي', 'hot', 8.8, .7, .55, 'f-h-e');
+  }
+  // Second floor: runs chased horizontally into the north wall. Hot sits 5 cm nearer the room.
+  { const f = 2, c = .4, w = .6, up = (id, name, sys, x, h, from) => { const s = sys === 'hot'; pipe(id, name, sys, 'ppr', 20, f, from, [[x, s ? .05 : 0, s ? w : c],[x, s ? .05 : 0, h]]); };
+    pipe('s-c-w', 'بارد: المطبخ', 'cold', 'ppr', 25, f, 'main2', [[6.3,.3,c],[6.3,0,c],[1.5,0,c],[1.5,0,.55]]);
+    up('s-c-dish', 'بارد: غسالة الصحون', 'cold', 2.5, .45, 's-c-w');
+    up('s-c-heat', 'بارد: دخول السخان', 'cold', 4.5, 1.7, 's-c-w');
+    up('s-c-serv', 'بارد: حوض الخدمة', 'cold', 5.5, 1, 's-c-w');
+    pipe('s-c-wash', 'بارد: الغسالة', 'cold', 'ppr', 20, f, 's-c-w', [[4,0,c],[4,1.5,c],[4,1.5,1]]);
+    pipe('s-c-e', 'بارد: دورة المياه', 'cold', 'ppr', 25, f, 's-c-w', [[6.3,0,c],[10,0,c],[10,.6,c],[10,.6,1.1]]);
+    up('s-c-wc', 'بارد: المرحاض', 'cold', 7.5, .25, 's-c-e');
+    up('s-c-bas', 'بارد: المغسلة', 'cold', 8.6, .55, 's-c-e');
+    pipe('s-h-out', 'حار: خروج السخان', 'hot', 'ppr', 25, f, null, [[4.8,.05,1.7],[4.8,.05,w]]);
+    pipe('s-h-w', 'حار: المطبخ', 'hot', 'ppr', 20, f, 's-h-out', [[4.8,.05,w],[1.7,.05,w],[1.7,.05,.55]]);
+    pipe('s-h-e', 'حار: دورة المياه', 'hot', 'ppr', 20, f, 's-h-out', [[4.8,.05,w],[9.95,.05,w],[9.95,.7,w],[9.95,.7,1.1]]);
+    up('s-h-serv', 'حار: حوض الخدمة', 'hot', 5.7, 1, 's-h-e');
+    up('s-h-bas', 'حار: المغسلة', 'hot', 8.8, .55, 's-h-e');
+  }
+
+  // Drainage: every horizontal run falls towards the stack, then the street.
+  const SLOPE = .02, SEWER = .012, ZS = .85;
+  pipe('stack', 'عمود الصرف والتهوية', 'drain', 'pvc', 110, 2, null, [[6.5,ZS,FH+.4],[6.5,ZS,-2*FH-.65]]);
+  { let h = -.65; const p = [[6.5,ZS],[6.5,-.8],[-.8,-.8],[-.8,11.5],[-.8,13.6]];
+    pipe('sewer', 'خط الصرف الخارجي', 'drain', 'pvc', 110, 0, 'stack', p.map(([x, z], i) => { if (i) h -= SEWER * Math.hypot(x - p[i-1][0], z - p[i-1][1]); return [x, z, h]; })); }
+  for (const f of [0, 1, 2]) {
+    const k = 'gfs'[f], base = f ? -.5 : -.65, hw = x => base + SLOPE * Math.abs(x - 6.5);
+    const arm = (id, name, x, z, top, dn, from, wall) => { const h = hw(x), rise = h + SLOPE * Math.abs(z - ZS); pipe(id, name, 'drain', 'pvc', dn, f, from, [[x,z,top],[x,z,rise],[x,ZS,h]]); };
+    pipe(k+'-d-w', 'صرف: الجهة الغربية', 'drain', 'pvc', f === 1 ? 110 : 75, f, 'stack', [[1.6,ZS,hw(1.6)],[6.5,ZS,base]]);
+    pipe(k+'-d-e', 'صرف: دورة المياه', 'drain', 'pvc', 110, f, 'stack', [[9.4,ZS,hw(9.4)],[6.5,ZS,base]]);
+    arm(k+'-d-sink', 'صرف: المجلى', 1.6, -.06, .45, 50, k+'-d-w');
+    arm(k+'-d-wc', 'صرف: المرحاض', 7.5, .6, 0, 110, k+'-d-e');
+    arm(k+'-d-bas', 'صرف: المغسلة', 8.7, -.06, .45, 50, k+'-d-e');
+    pipe(k+'-d-sh', 'صرف: صفاية الدش', 'drain', 'pvc', 75, f, k+'-d-e', [[9.4,ZS,0],[9.4,ZS,hw(9.4)]]);
+    if (f !== 1) { arm(k+'-d-serv', 'صرف: حوض الخدمة', 5.6, -.06, .6, 50, k+'-d-w'); arm(k+'-d-wash', 'صرف: الغسالة', 4, 1.6, .7, 50, k+'-d-w'); }
+    else { arm('f-d-wc1', 'صرف: مرحاض المشترك', 4.6, .6, 0, 110, 'f-d-w'); arm('f-d-bas1', 'صرف: مغسلة المشترك', 5.5, -.06, .45, 50, 'f-d-w'); arm('f-d-sh1', 'صرف: صفاية المشترك', 4.75, 2.2, 0, 75, 'f-d-w'); }
+  }
+  { const end = pipes.find(p => p.id === 'sewer').pts[3][1], hx = x => +(end + SEWER * (x + .8)).toFixed(4);
+    pipe('g-d-guest', 'صرف: مرحاض الضيوف', 'drain', 'pvc', 110, 0, 'sewer', [[9.2,9.65,0],[9.2,9.65,hx(9.2)+.04],[9.2,11.5,hx(9.2)],[-.8,11.5,end]]);
+    pipe('g-d-gbas', 'صرف: مغسلة الضيوف', 'drain', 'pvc', 50, 0, 'g-d-guest', [[8.1,10,.45],[8.1,10,hx(8.1)+.04],[8.1,11.5,hx(8.1)]]); }
+
+  // ---- geometry helpers shared by the page, the checker and the 3D prototype
+  const cell = (f, x, z) => (floors[f].grid[Math.floor(z)] || '')[Math.floor(x)] || '.';
+  const walls = [];
+  floors.forEach((fl, f) => {
+    for (let z = 0; z <= D; z++) for (let x = 0; x < W; x++) { const a = cell(f, x, z - 1), b = cell(f, x, z); if (a !== b) walls.push({ f, axis: 'z', line: z, at: x, low: (a === '.' && b === 'Y') || (b === '.' && a === 'Y') }); }
+    for (let x = 0; x <= W; x++) for (let z = 0; z < D; z++) { const a = cell(f, x - 1, z), b = cell(f, x, z); if (a !== b) walls.push({ f, axis: 'x', line: x, at: z, low: (a === '.' && b === 'Y') || (b === '.' && a === 'Y') }); }
+  });
+  const openAt = (f, axis, line, s) => openings.find(q => q.f === f && q.axis === axis && q.line === line && s > q.at && s < q.at + q.w);
+  const wallAt = (f, x, z) => walls.find(w => w.f === f && !w.low && (w.axis === 'z' ? Math.abs(z - w.line) < .1 && x >= w.at - .1 && x <= w.at + 1.1 : Math.abs(x - w.line) < .1 && z >= w.at - .1 && z <= w.at + 1.1));
+  // Where is this point hidden? Returns {k: kind, f: floor whose surface covers it}
+  const cover = (x, y, z) => {
+    const inside = x > -.1 && x < W + .1 && z > -.1 && z < D + .1;
+    if (y < 0) {
+      if (x >= gtank.x0 && x <= gtank.x1 && z >= gtank.z0 && z <= gtank.z1 && y > gtank.y0) return { k: 'tank', f: 0 };
+      return { k: inside && y > -.12 ? 'tile' : 'buried', f: 0 };
+    }
+    if (!inside || y >= 3 * FH) return { k: 'open', f: Math.min(2, Math.floor(y / FH)) };
+    const f = Math.min(2, Math.floor(y / FH + 1e-6)), r = y - f * FH, c = cell(f, Math.min(W - .01, Math.max(0, x)), Math.min(D - .01, Math.max(0, z)));
+    if (c === 'S' && z > .1 && x > 6.1) return { k: 'shaft', f };
+    if (r >= SLAB[0]) return { k: f < 2 ? 'tile' : 'ceiling', f: f < 2 ? f + 1 : 2 };
+    const w = wallAt(f, x, z);
+    if (w) { const q = openAt(f, w.axis, w.line, w.axis === 'z' ? x : z); return q && r > q.sill && r < q.head ? { k: 'opening', f } : { k: 'wall', f }; }
+    if (r > CEIL && !['plant', 'terrace', 'stair'].includes(floors[f].rooms[c][1])) return { k: 'ceiling', f };
+    return { k: 'open', f, room: c };
+  };
+  const len = p => p.pts.slice(1).reduce((s, b, i) => s + Math.hypot(...b.map((v, k) => v - p.pts[i][k])), 0);
+  return { FH, CEIL, SLAB, W, D, floors, openings, stair, fixtures, hatches, plot, gtank, materials, systems, pipes, walls, cell, openAt, wallAt, cover, len };
+})();
+if (typeof module !== 'undefined') module.exports = BUILDING;
+</script>
+<script>
+// Leak library. Supply lines are filled with water and given a little air, which bubbles at the leak. Drains are tested with water only.
+// Rule: a leak is either low in a side wall, or in a ceiling directly below a bathroom or kitchen. Its sign sits right on it.
+// Points are absolute metres [x, y, z]; each is snapped onto its real pipe at load.
+const SCENARIOS = (() => {
+  const F = 3.6;
+  const types = {   // base = loudness at the source, 0-100. hz = where most of its energy is
+    pin: { name: 'ثقب صغير', sound: 'فقاعات رفيعة وسريعة ورا بعض', look: 'خيط موية رفيع ومستمر', base: 86, hz: 1500 },
+    crack: { name: 'كسر في الماسورة', sound: 'قرقرة قوية وغليظة', look: 'موية تنزل بقوة', base: 96, hz: 420 },
+    joint: { name: 'وصلة مرتخية', sound: 'دفعات فقاعات وبينها سكوت', look: 'موية تجي وتنقطع', base: 82, hz: 750 },
+    hair: { name: 'شرخ شعري', sound: 'فقاعات بالكاد تنسمع', look: 'نقط خفيفة ومتباعدة', base: 30, hz: 2100 },
+    slug: { name: 'صوت كاذب، موية راكدة', sound: 'بقبقة بطيئة ومنتظمة', base: 66, hz: 300, noise: true },   // air passing through water left in the pipe
+    cond: { name: 'تكاثف، ما هو تسريب', sound: 'بدون صوت', base: 0 },
+    old: { name: 'بقعة قديمة جافة', sound: 'بدون صوت', base: 0 },
+  };
+  // axis/line: the wall. side: which face shows the sign (+1 or -1). s: position along the wall. h: height above the floor.
+  const wall = (id, f, pipe, type, axis, line, side, s, h, kind, size = .75) => ({ id, pipe, type, p: axis === 'x' ? [line, f * F + h, s] : [s, f * F + h, line],
+    signs: [{ surf: 'wall', f, p: axis === 'x' ? [line + side * .1, f * F + h, s] : [s, f * F + h, line + side * .1], n: axis === 'x' ? [side, 0, 0] : [0, 0, side], size, kind }] });
+  const ceil = (id, f, pipe, type, x, z, kind, size = 1) => ({ id, pipe, type, p: [x, f * F + 3.1, z], signs: [{ surf: 'ceil', f, p: [x, f * F + 2.68, z], n: [0, -1, 0], size, kind }] });
+  const leaks = [
+    wall('g-kitchen', 0, 'g-d-wash', 'hair', 'x', 4, -1, 1.6, .45, 'bubble'),
+    wall('g-living', 0, 'g-c-tap', 'hair', 'z', 10, -1, 3.4, .42, 'bubble'),
+    wall('g-guest', 0, 'g-c-gbas', 'joint', 'z', 10, -1, 8.2, .4, 'mold'),
+    wall('g-bath', 0, 'g-d-bas', 'crack', 'z', 0, 1, 8.7, .38, 'salt'),
+    wall('f-shower', 1, 'f-c-sh1', 'pin', 'x', 4, -1, 2.4, .45, 'salt'),
+    wall('f-heater', 1, 'f-h-out', 'crack', 'x', 4, -1, 1.4, .45, 'bubble'),
+    wall('f-bedroom', 1, 'f-c-e', 'joint', 'x', 10, 1, .6, .45, 'mold'),
+    wall('f-master', 1, 'f-h-bas2', 'pin', 'z', 0, 1, 8.8, .4, 'mold'),
+    wall('f-common', 1, 'f-c-bas1', 'hair', 'z', 0, 1, 5.4, .4, 'salt'),
+    wall('s-kitchen', 2, 's-c-wash', 'joint', 'x', 4, -1, 1.2, .4, 'bubble'),
+    wall('s-bath', 2, 's-c-e', 'crack', 'z', 0, 1, 8.1, .4, 'mold'),
+    wall('s-laundry', 2, 's-c-w', 'pin', 'z', 0, 1, 4.6, .4, 'salt'),
+    ceil('gc-laundry', 0, 'f-d-sh1', 'joint', 4.75, 1.6, 'stain'),    // under the first-floor common bathroom
+    ceil('gc-bath', 0, 'f-d-e', 'crack', 8.35, .85, 'stain'),          // under the master bathroom
+    ceil('gc-kitchen', 0, 'f-d-w', 'pin', 2.6, .85, 'mold'),           // under the first-floor kitchen
+    ceil('fc-kitchen', 1, 's-d-w', 'hair', 2.6, .85, 'stain'),         // under the second-floor kitchen
+    ceil('fc-bath', 1, 's-d-e', 'joint', 8.35, .85, 'mold'),           // under the second-floor bathroom
+  ];
+  const decoys = [
+    ceil('d1', 0, null, 'old', 1.1, 2.6, 'stain'), ceil('d2', 1, null, 'cond', 8.6, 2.3, 'damp'), ceil('d6', 0, null, 'cond', 6.4, 2.4, 'damp'),
+    wall('d3', 1, null, 'cond', 'x', 10, 1, 2.6, .45, 'damp'), wall('d4', 2, null, 'old', 'x', 4, -1, 2.5, .45, 'bubble'), wall('d5', 0, null, 'old', 'z', 10, -1, 6.5, .45, 'salt'),
+  ];
+  const snap = (pipe, p) => { let best = null; for (let i = 1, run = 0; i < pipe.pts.length; i++) { const a = pipe.pts[i - 1], b = pipe.pts[i], d = b.map((v, k) => v - a[k]), L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, L = Math.sqrt(L2);
+      const t = L2 ? Math.max(0, Math.min(1, d.reduce((s, v, k) => s + v * (p[k] - a[k]), 0) / L2)) : 0, q = a.map((v, k) => v + d[k] * t), dist = Math.hypot(...q.map((v, k) => v - p[k]));
+      if (!best || dist < best.dist) best = { q, dist, at: run + L * t }; run += L; } return best; };
+  return { types, leaks, decoys, snap };
+})();
+if (typeof module !== 'undefined') module.exports = SCENARIOS;
+</script>
+<script>
+// All sound is synthesised. Each leak type is a different loop, coloured by its pipe material.
+// Leaks are air bubbling out of a water-filled pipe and reach only the listening device bus. The ear bus carries footsteps, doors and the sound library.
+const AUDIO = (() => {
+  let ctx = null, master, ear, dev, hp, lp, analyser, cache = {}, volume = .8, muted = false;
+  const rnd = () => Math.random() * 2 - 1;
+  const N = s => Math.floor(ctx.sampleRate * s);
+  // Make a loop seamless by cross-fading its tail into its head.
+  const loop = (d, fade = .15) => { const n = N(fade), L = d.length - n; for (let i = 0; i < n; i++) { const t = i / n; d[i] = d[i] * Math.sqrt(t) + d[L + i] * Math.sqrt(1 - t); } return d.subarray(0, L); };
+  const norm = (d, peak) => { let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < d.length; i++) d[i] *= peak / (m || 1); return d; };
+  const plink = (d, at, f, amp, len) => { const n = N(len), s = N(at); let ph = 0; for (let i = 0; i < n && s + i < d.length; i++) { const t = i / n; ph += 2 * Math.PI * f * (1 + .55 * t) / ctx.sampleRate; d[s + i] += Math.sin(ph) * amp * Math.exp(-6 * t) * Math.min(1, i / 40); } };
+  // One bubble is a short sine that rises as it decays; small bubbles ring higher. Each leak type is a different pattern of them.
+  const R = (a, b) => a + Math.random() * (b - a), hiss = (d, amp) => { let a = 0; for (let i = 0; i < d.length; i++) { const x = rnd(); a += .35 * (x - a); d[i] += (x - a) * amp; } };
+  const make = {
+    // small hole: a fast, even string of small bubbles over a thread of hiss
+    pin(d) { for (let t = 0; t < 7.1; t += R(.022, .05)) plink(d, t, R(1000, 2100), R(.4, 1), R(.025, .045)); hiss(d, .05); return norm(d, .8); },
+    // broken pipe: big bubbles crowding each other, a deep gurgle
+    crack(d) { for (let t = 0; t < 7.1; t += R(.008, .03)) plink(d, t, R(190, 780), R(.4, 1), R(.05, .13)); let a = 0; for (let i = 0; i < d.length; i++) { a += .05 * (rnd() - a); d[i] += a * 1.4; } return norm(d, .95); },
+    // loose joint: the seal lifts, lets a burst out, then closes
+    joint(d) { for (let t = .1; t < 6.9;) { const n = Math.round(R(5, 11)); for (let k = 0; k < n; k++) { plink(d, t, R(450, 1100), R(.5, 1), R(.04, .08)); t += R(.02, .06); } t += R(.35, .85); } return norm(d, .9); },
+    // not a leak: air rolling slowly through water standing in the pipe, an even low glug
+    slug(d) { for (let t = .1; t < 6.8; t += .62 + R(-.03, .03)) { plink(d, t, R(150, 210), 1, .2); plink(d, t + .11, R(230, 300), .6, .13); } return norm(d, .9); },
+    // hairline crack: single tiny bubbles, far apart
+    hair(d) { for (let t = .1; t < 7; t += R(.16, .5)) plink(d, t, R(1600, 2800), R(.5, 1), R(.02, .04)); hiss(d, .012); return norm(d, .7); },
+  };
+  const buffer = type => cache[type] ??= (() => { const raw = new Float32Array(N(7.15)), d = loop(make[type](raw)), b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.copyToChannel(d, 0); return b; })();
+  const set = (p, v, tc = .07) => p.setTargetAtTime(v, ctx.currentTime, tc);
+
+  function init() {
+    if (ctx) return ctx.resume();
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); ear = ctx.createGain(); dev = ctx.createGain(); hp = ctx.createBiquadFilter(); lp = ctx.createBiquadFilter(); analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 10;
+    hp.type = 'highpass'; hp.frequency.value = 100; lp.type = 'lowpass'; lp.frequency.value = 8000; dev.gain.value = 1.5;
+    dev.connect(hp); hp.connect(lp); lp.connect(master); ear.connect(master); master.connect(lim); lim.connect(analyser); analyser.connect(ctx.destination); master.gain.value = volume;
+    return ctx.resume();
+  }
+  // peak: the pipe material's resonance in Hz. Returns a handle whose two levels are set every frame.
+  function source(type, peak) {
+    const s = ctx.createBufferSource(), eq = ctx.createBiquadFilter(), e = ctx.createGain(), d = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    s.buffer = buffer(type); s.loop = true; eq.type = 'peaking'; eq.frequency.value = peak; eq.Q.value = .8; eq.gain.value = 4; e.gain.value = d.gain.value = 0;
+    s.connect(eq); eq.connect(d); d.connect(dev); eq.connect(e); if (pan) { e.connect(pan); pan.connect(ear); } else e.connect(ear); s.start(0, Math.random() * 2);
+    return { levels(a, b, p = 0) { set(e.gain, a); set(d.gain, b); if (pan) set(pan.pan, Math.max(-.85, Math.min(.85, p))); }, stop(t = .1) { set(e.gain, 0, t); set(d.gain, 0, t); setTimeout(() => { s.stop(); s.disconnect(); e.disconnect(); d.disconnect(); }, t * 6000); } };
+  }
+  function shot(fn, len, gain) { if (!ctx) return; const b = ctx.createBuffer(1, N(len), ctx.sampleRate), d = b.getChannelData(0); fn(d); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = gain; s.connect(g); g.connect(ear); s.start(); }
+  const fx = {
+    step: () => shot(d => { let a = 0; for (let i = 0; i < d.length; i++) { a += .09 * (rnd() - a); d[i] = a * Math.exp(-i / d.length * 7); } }, .12, .35),
+    door: () => shot(d => { let a = 0; for (let i = 0; i < d.length; i++) { const t = i / d.length; a += .03 * (rnd() - a); d[i] = a * 1.2 * Math.sin(Math.PI * t) + (t > .86 ? rnd() * .3 * (1 - t) * 6 : 0); } }, .45, .5),
+    smash: () => shot(d => { let a = 0; for (let i = 0; i < d.length; i++) { a += .3 * (rnd() - a); d[i] = a * Math.exp(-i / d.length * 6); } for (let k = 0; k < 14; k++) plink(d, Math.random() * .4, 900 + Math.random() * 2600, .25, .05); }, .6, .6),
+    chug: () => shot(d => { let a = 0; for (let i = 0; i < d.length; i++) { a += .12 * (rnd() - a); d[i] = a * Math.sin(Math.PI * i / d.length) + .25 * Math.sin(i / ctx.sampleRate * 2 * Math.PI * 95) * Math.exp(-i / d.length * 5); } }, .15, .45),
+    vent: () => shot(d => { let a = 0; for (let i = 0; i < d.length; i++) { const x = rnd(); a += .3 * (x - a); d[i] = (x - a) * .5 * Math.exp(-i / d.length * 4); } }, 1.1, .35),
+    fix: () => shot(d => { for (let k = 0; k < 5; k++) { plink(d, k * .13, 420 + k * 30, .5, .07); plink(d, k * .13, 1300, .2, .03); } plink(d, .75, 660, .4, .3); plink(d, .9, 880, .4, .4); }, 1.4, .5),
+  };
+  const buf = new Uint8Array(1024);
+  return { init, source, fx, get on() { return !!ctx; },
+    filters(a, b) { if (ctx) { set(hp.frequency, a); set(lp.frequency, b); } },
+    earLevel(v) { if (ctx) set(ear.gain, v); },
+    volume(v) { volume = v; if (ctx) set(master.gain, muted ? 0 : v); }, mute(v) { muted = v; if (ctx) set(master.gain, v ? 0 : volume); return v; },
+    hide(h) { if (ctx) h ? ctx.suspend() : ctx.resume(); },
+    wave() { if (!ctx) return null; analyser.getByteTimeDomainData(buf); return buf; },
+    rms() { if (!ctx) return 0; const f = new Float32Array(1024); analyser.getFloatTimeDomainData(f); return Math.sqrt(f.reduce((s, v) => s + v * v, 0) / f.length); } };
+})();
+</script>
+<script>
+// Turns building.js into geometry. Everything opaque, so pipes are hidden by the real tile, ceiling or wall in front of them.
+// solids: boxes the aim ray can hit (id = something that can be opened). blocks: boxes the player cannot walk through.
+const WORLD = (() => {
+  const B = BUILDING, FH = B.FH, T3 = THREE, H = .1;
+  const scene = new T3.Scene(); scene.background = new T3.Color('#bcd9ea');
+  const opened = new Set(), floorsG = [0, 1, 2].map(() => ({ group: new T3.Group(), solids: [], blocks: [] })), doors = [];
+  floorsG.forEach(f => scene.add(f.group));
+
+  // ---- textures, one repeat per metre unless noted
+  const tex = (draw, rep = 1, size = 256) => { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(1 / rep, 1 / rep); t.encoding = T3.sRGBEncoding; t.anisotropy = 8; return t; };
+  const speck = (g, s, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 2, 1 + Math.random() * 2); } };
+  const tiles = (base, grout, n, vary = 5, w = 2) => (g, s) => { const k = s / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = base; g.fillRect(i * k, j * k, k, k); g.fillStyle = `rgba(${Math.random() < .5 ? '0,20,40' : '255,255,255'},${Math.random() * vary / 100})`; g.fillRect(i * k, j * k, k, k); } speck(g, s, 500, .035); g.strokeStyle = grout; g.lineWidth = w; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * k, 0); g.lineTo(i * k, s); g.moveTo(0, i * k); g.lineTo(s, i * k); g.stroke(); } };
+  const plain = (base, n = 1500, a = .05) => (g, s) => { g.fillStyle = base; g.fillRect(0, 0, s, s); speck(g, s, n, a); };
+  const lam = (map, o = {}) => new T3.MeshPhongMaterial({ map, shininess: 6, specular: 0x111111, ...o });
+  const M = {
+    wetFloor: lam(tex(tiles('#a9bfca', '#7f959f', 3)), { shininess: 60, specular: 0x444444 }), dryFloor: lam(tex(tiles('#cbb998', '#9d8c70', 1, 5), .8), { shininess: 70, specular: 0x3a3a3a }),
+    wetWall: lam(tex(tiles('#f1f5f5', '#c3d0d3', 4, 3)), { shininess: 50, specular: 0x333333 }), dryWall: lam(tex(plain('#efe8db'))), ext: lam(tex(plain('#ddcfb4', 4000, .09))),
+    ceil: lam(tex(tiles('#f6f6f3', '#c9cbc8', 1, 2, 3), .5)), slab: lam(tex(plain('#9b9a95', 5000, .12))), core: lam(tex(tiles('#a7654a', '#c0aa98', 4, 10, 5))), pave: lam(tex(tiles('#b9b2a3', '#958e80', 2, 8), 1)),
+    plant: lam(tex(plain('#8f979b', 4000, .1))), stair: lam(tex(plain('#cfc6b6', 2500, .07)), { shininess: 40 }), trim: lam(tex(plain('#8d7a62'))), frame: lam(tex(plain('#5d4531'))),
+    prop: new T3.MeshPhongMaterial({ vertexColors: true, shininess: 45, specular: 0x2c2c2c }), glass: new T3.MeshPhongMaterial({ color: '#9cc7dc', transparent: true, opacity: .28, shininess: 100, depthWrite: false }) };
+  const finish = (f, c) => c === '.' ? 'ext' : c === 'K' ? 'dryWall' : ({ wet: 'wetWall', dry: 'dryWall', stair: 'dryWall', plant: 'plant', terrace: 'ext', shaft: 'slab' })[B.floors[f].rooms[c][1]];
+  const FL = { wet: 'wetFloor', dry: 'dryFloor', plant: 'plant', terrace: 'pave', shaft: 'slab', stair: 'dryFloor' };
+
+  // ---- a tiny mesh batcher
+  const batch = () => { const m = {}; const get = k => m[k] ??= { p: [], n: [], u: [], c: [] };
+    const quad = (k, a, b, c, d, n) => { const o = get(k); for (const v of [a, b, c, a, c, d]) { o.p.push(...v); o.n.push(...n); o.u.push(...(n[1] ? [v[0], v[2]] : n[0] ? [v[2], v[1]] : [v[0], v[1]])); o.c.push(1, 1, 1); } };
+    const box = (k, a, b) => { const [x, y, z] = a, [X, Y, Z] = b, K = typeof k === 'string' ? () => k : k; let q;
+      if (q = K('+x')) quad(q, [X, y, Z], [X, y, z], [X, Y, z], [X, Y, Z], [1, 0, 0]); if (q = K('-x')) quad(q, [x, y, z], [x, y, Z], [x, Y, Z], [x, Y, z], [-1, 0, 0]);
+      if (q = K('+y')) quad(q, [x, Y, Z], [X, Y, Z], [X, Y, z], [x, Y, z], [0, 1, 0]); if (q = K('-y')) quad(q, [x, y, z], [X, y, z], [X, y, Z], [x, y, Z], [0, -1, 0]);
+      if (q = K('+z')) quad(q, [x, y, Z], [X, y, Z], [X, Y, Z], [x, Y, Z], [0, 0, 1]); if (q = K('-z')) quad(q, [X, y, z], [x, y, z], [x, Y, z], [X, Y, z], [0, 0, -1]); };
+    const geo = (g, color, mat, k = 'prop') => { g = g.index ? g.toNonIndexed() : g; if (mat) g.applyMatrix4(mat); const o = get(k), c = new T3.Color(color).convertSRGBToLinear(), P = g.attributes.position.array; for (let i = 0; i < P.length; i++) { o.p.push(P[i]); o.n.push(g.attributes.normal.array[i]); } for (let i = 0; i < P.length / 3; i++) { o.u.push(0, 0); o.c.push(c.r, c.g, c.b); } };
+    const flush = group => { for (const k in m) { const g = new T3.BufferGeometry(), o = m[k]; g.setAttribute('position', new T3.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(o.n, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(o.u, 2)); g.setAttribute('color', new T3.Float32BufferAttribute(o.c, 3)); const me = new T3.Mesh(g, M[k]); if (k === 'glass') me.renderOrder = 2; group.add(me); } };
+    return { box, geo, flush }; };
+
+  const gone = (f, axis, line, at) => { const q = B.openings.find(o => o.f === f && o.axis === axis && o.line === line && at >= o.at && at < o.at + o.w); return q && q.head >= 3.5; };
+  const wallSet = new Set(B.walls.filter(w => !gone(w.f, w.axis, w.line, w.at)).map(w => [w.f, w.axis, w.line, w.at].join()));
+  const has = (...k) => wallSet.has(k.join());
+
+  function buildFloor(f) {
+    const F = floorsG[f], g = F.group, y0 = f * FH, fl = B.floors[f], b = batch(); while (g.children.length) { const c = g.children.pop(); c.geometry && c.geometry.dispose(); } g.children.length = 0; F.solids = []; F.blocks = [];
+    const solid = (a, c, id, kind) => F.solids.push({ a, b: c, id, kind }), block = (a, c) => F.blocks.push({ a, b: c });
+    const both = (k, a, c, id, kind) => { b.box(k, a, c); solid(a, c, id, kind); };
+    // floors, slabs, ceilings
+    for (let z = 0; z < B.D; z++) for (let x = 0; x < B.W; x++) { const c = B.cell(f, x, z), kind = fl.rooms[c][1], id = `F:${f}:${x}:${z}`;
+      if (kind !== 'stair' || !f) { if (!opened.has(id) && kind !== 'shaft') both(FL[kind], [x, y0 - H, z], [x + 1, y0, z + 1], id, 'floor'); if (kind !== 'shaft') both('slab', [x, y0 - .3, z], [x + 1, y0 - H, z + 1]); }
+      if (!['stair', 'plant', 'terrace', 'shaft'].includes(kind)) { const cid = `C:${f}:${x}:${z}`; if (!opened.has(cid)) both('ceil', [x, y0 + 2.68, z], [x + 1, y0 + 2.7, z + 1], cid, 'ceil'); if ((x + z * 3) % 4 === 1 && !opened.has(cid)) b.geo(new T3.CylinderGeometry(.09, .09, .012, 20), '#ffffff', new T3.Matrix4().makeTranslation(x + .5, y0 + 2.676, z + .5), 'lamp'); }
+      if (f === 2 && kind !== 'terrace') both('slab', [x, y0 + 3.3, z], [x + 1, y0 + 3.5, z + 1]); }
+    // walls: two skins with a real cavity between them, split into panels that open one by one
+    B.walls.filter(w => w.f === f).forEach(w => { const X = w.axis === 'x', L = w.line, s = w.at, P = (n, y, t) => X ? [L + n, y0 + y, s + t] : [s + t, y0 + y, L + n], mk = (n1, h1, t1, n2, h2, t2) => [P(n1, h1, t1), P(n2, h2, t2)];
+      if (w.low) { const [a, c] = mk(-.08, 0, -.08, .08, 1.1, 1.08); both('ext', a, c); block(a, c); const t = mk(-.12, 1.1, -.08, .12, 1.15, 1.08); b.box('slab', ...t); return; }
+      const op = B.openAt(f, w.axis, L, s + .5); if (op && op.head >= 3.5) return;
+      const ca = X ? B.cell(f, L - 1, s) : B.cell(f, s, L - 1), cb = X ? B.cell(f, L, s) : B.cell(f, s, L);
+      const post = k => { const t = X ? [L, k] : [k, L], n = [has(f, 'z', t[1], t[0]), has(f, 'z', t[1], t[0] - 1), has(f, 'x', t[0], t[1]), has(f, 'x', t[0], t[1] - 1)]; return !((n[0] && n[1] && !n[2] && !n[3]) || (n[2] && n[3] && !n[0] && !n[1])); };
+      const t0 = post(s) ? H : 0, t1 = 1 - (post(s + 1) ? H : 0), rows = op ? [...(op.sill ? [[0, op.sill, 0]] : []), [op.head, FH - .02, 2]] : [[0, 1.1, 0], [1.1, 2.2, 1], [2.2, FH - .02, 2]];
+      for (const [h1, h2, r] of rows) { for (const side of [-1, 1]) { const c = side < 0 ? ca : cb, id = `W:${f}:${w.axis}:${L}:${s}:${r}:${side}`, [a, e] = side < 0 ? mk(-H, h1, t0, -.07, h2, t1) : mk(.07, h1, t0, H, h2, t1); if (opened.has(id) || (c === 'S' && opened.has(id.replace(/:-?1$/, ':' + -side)))) continue;
+            if (r === 1 && c !== 'S' && (side < 0 ? cb : ca) === 'S' && !X && side > 0) { b.geo(new T3.BoxGeometry(.8, .95, .012), '#c3ccd1', new T3.Matrix4().makeTranslation(s + .5, y0 + 1.65, L + H + .006)); b.geo(new T3.BoxGeometry(.03, .1, .02), '#2e3a42', new T3.Matrix4().makeTranslation(s + .82, y0 + 1.65, L + H + .02)); }
+            const out = (side > 0 ? '+' : '-') + (X ? 'x' : 'z'), fin = finish(f, c); b.box(d => d === out ? fin : 'core', a, e); solid(a, e, id, c === '.' || c === 'Y' ? 'ext' : 'wall');
+            if (h1 === 0 && fin === 'dryWall') { const [q, v] = side < 0 ? mk(-.112, 0, t0, -H, .09, t1) : mk(H, 0, t0, .112, .09, t1); b.box('trim', q, v); } }
+        const [a, e] = mk(-H, h1, 0, H, h2, 1); if (h1 < 1.7) block(a, e); }
+      if (op) { const dk = op.kind === 'door' ? 'frame' : op.kind === 'window' ? 'trim' : 'dryWall', first = s === op.at, last = s === op.at + op.w - 1, j = .05, d = H + .012;
+        if (first) both(dk, ...mk(-d, op.sill, 0, d, op.head, j)); if (last) both(dk, ...mk(-d, op.sill, 1 - j, d, op.head, 1)); both(dk, ...mk(-d, op.head - j, 0, d, op.head + .001, 1)); if (op.sill) both(dk, ...mk(-d - .02, op.sill - .001, 0, d + .02, op.sill + .04, 1));
+        if (op.kind === 'window') { const [a, e] = mk(-.008, op.sill, 0, .008, op.head, 1); both('glass', a, e, null, 'glass'); block(a, e); b.box('frame', ...mk(-.02, op.sill, .485, .02, op.head, .515)); } }
+    });
+    for (let z = 0; z <= B.D; z++) for (let x = 0; x <= B.W; x++) { const n = [has(f, 'z', z, x), has(f, 'z', z, x - 1), has(f, 'x', x, z), has(f, 'x', x, z - 1)], k = n.filter(Boolean).length; if (!k || (n[0] && n[1] && k === 2) || (n[2] && n[3] && k === 2)) continue;
+      const onlyLow = !B.walls.some(w => w.f === f && !w.low && (w.axis === 'z' ? w.line === z && (w.at === x || w.at === x - 1) : w.line === x && (w.at === z || w.at === z - 1))); if (onlyLow) continue;
+      const at = (dx, dz) => finish(f, B.cell(f, Math.floor(x + dx), Math.floor(z + dz))), side = { '+x': at(.5, n[2] ? .5 : -.5), '-x': at(-.5, n[2] ? .5 : -.5), '+z': at(n[0] ? .5 : -.5, .5), '-z': at(n[0] ? .5 : -.5, -.5), '+y': 'slab', '-y': 'slab' };
+      const a = [x - H, y0, z - H], c = [x + H, y0 + FH - .02, z + H]; b.box(d => side[d], a, c); solid(a, c, null, 'post'); block(a, c); }
+    if (f === 0) { const y = -.12; for (const [x, z, X, Z] of [[-8, -8, 22, 0], [-8, 10, 22, 22], [-8, 0, 0, 10], [14, 0, 22, 10]]) both('pave', [x, y, z], [X, 0, Z]);
+      const p = B.plot; for (const [x, z, X, Z] of [[p.x0, p.z0, p.x1, p.z0 + .15], [p.x0, p.z1 - .15, p.x1, p.z1], [p.x0, p.z0, p.x0 + .15, p.z1], [p.x1 - .15, p.z0, p.x1, p.z1]]) { both('ext', [x, 0, z], [X, 2.4, Z]); block([x, 0, z], [X, 2.4, Z]); } }
+    stairs(b, f, solid, block); props(b, f, solid, block); b.flush(g);
+  }
+
+  function stairs(b, f, solid) { if (f > 1) { const y = 2 * FH; for (let i = 0; i <= 5; i++) b.geo(new T3.CylinderGeometry(.018, .018, 1, 8), '#6d5540', new T3.Matrix4().makeTranslation(7.12 + i * .265, y + .5, 4.03)); b.geo(new T3.BoxGeometry(1.42, .05, .07), '#5d4531', new T3.Matrix4().makeTranslation(7.79, y + 1, 4.03)); return; }
+    const y = f * FH, s = (a, c) => { b.box('stair', a, c); solid(a, c); };
+    for (let i = 0; i < 9; i++) { const z = 4.15 + i * .29, h = y + (i + 1) * .18; s([7.1, h - .3, z], [8.45, h, z + .29]); s([8.55, y + 3.6 - (i + 1) * .18 - .3 + .18 - .18, z], [9.9, y + 3.6 - (i + 1) * .18 + .0, z + .29]); }
+    s([7.1, y + 1.6, 6.76], [9.9, y + 1.8, 7.9]);
+    for (let i = 0; i < 9; i += 2) { const z = 4.3 + i * .29; b.geo(new T3.CylinderGeometry(.014, .014, .95, 8), '#6d5540', new T3.Matrix4().makeTranslation(8.42, y + (i + 1) * .18 + .47, z)); b.geo(new T3.CylinderGeometry(.014, .014, .95, 8), '#6d5540', new T3.Matrix4().makeTranslation(8.58, y + 3.6 - (i + 1) * .18 + .47, z)); }
+    const rail = (x, z1, y1, z2, y2) => { const L = Math.hypot(z2 - z1, y2 - y1), m = new T3.Matrix4().makeRotationX(-Math.atan2(y2 - y1, z2 - z1)); m.setPosition(x, (y1 + y2) / 2, (z1 + z2) / 2); b.geo(new T3.BoxGeometry(.06, .05, L), '#5d4531', m); };
+    rail(8.42, 4.2, y + 1.1, 6.8, y + 2.75); rail(8.58, 4.2, y + 4.5, 6.8, y + 2.75);
+    if (!f) s([8.5, 0, 4.15], [9.9, 3.1, 4.2]);
+  }
+
+  function props(b, f, solid, block) {
+    const y = f * FH, cyl = (r, h, n = 24, r2 = r) => new T3.CylinderGeometry(r2, r, h, n), bx = (w, h, d) => new T3.BoxGeometry(w, h, d);
+    // o: local frame at a wall point, local +z pointing into the room
+    const frame = (x, z, wall) => { const r = { n: 0, w: Math.PI / 2, s: Math.PI, e: -Math.PI / 2 }[wall] || 0, m = new T3.Matrix4().makeRotationY(r); m.setPosition(x, y, z); return (g, color, px, py, pz, rx = 0, ry = 0, rz = 0) => b.geo(g, color, m.clone().multiply(new T3.Matrix4().makeRotationFromEuler(new T3.Euler(rx, ry, rz)).setPosition(px, py, pz))); };
+    const hit = (x, z, X, Z, h, h0 = 0, walk = true) => { const a = [x, y + h0, z], c = [X, y + h, Z]; solid(a, c, null, 'prop'); if (walk) block(a, c); };
+    const W = '#f5f7f7', CH = '#b9c4c9', DK = '#2e3a42';
+    for (const q of B.fixtures.filter(q => q.f === f)) { const { x, z, wall, type } = q, o = frame(x, z, wall), dir = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[wall] || [0, 0], area = (hw, d, h, h0 = 0, walk) => { const p = [x + dir[0] * .1, z + dir[1] * .1], e = [x + dir[0] * d, z + dir[1] * d], s = dir[0] ? [0, hw] : [hw, 0]; hit(Math.min(p[0], e[0]) - s[0], Math.min(p[1], e[1]) - s[1], Math.max(p[0], e[0]) + s[0], Math.max(p[1], e[1]) + s[1], h, h0, walk); };
+      if (type === 'wc') { o(bx(.4, .42, .17), W, 0, .62, .2); o(cyl(.12, .38, 24, .19), W, 0, .19, .52); o(cyl(.2, .05, 28), '#e4eaea', 0, .41, .54); o(bx(.34, .06, .3), W, 0, .4, .33); o(cyl(.025, .02), CH, 0, .84, .2); area(.21, .76, .84); }
+      if (type === 'basin') { o(bx(.58, .13, .42), W, 0, .82, .32); o(cyl(.17, .01, 28), '#cfdcdf', 0, .888, .34); o(cyl(.018, .16), CH, 0, .96, .16); o(bx(.03, .025, .14), CH, 0, 1.04, .22); o(bx(.55, .7, .02), '#a8c6d3', 0, 1.55, .112); area(.29, .54, .9, .72); }
+      if (type === 'shower') { o(bx(.95, .06, .92), '#e9eeee', 0, .03, .57); o(cyl(.012, 1.05, 10), CH, 0, 1.6, .14); o(cyl(.09, .02), CH, 0, 2.08, .34); o(cyl(.012, .22, 10), CH, 0, 2.1, .24, Math.PI / 2); o(bx(.2, .06, .06), CH, 0, 1.1, .13); o(cyl(.05, .004), DK, 0, .062, .6); }
+      if (type === 'sink' && z === 0 && x < 3) { o(bx(.6, .012, .4), '#7f8b91', 0, .922, .38); o(bx(.52, .014, .32), '#4c565c', 0, .924, .38); o(cyl(.015, .28), CH, 0, 1.05, .17); o(bx(.025, .025, .18), CH, 0, 1.19, .25); }
+      if (type === 'sink' && x > 3) { o(bx(.6, .3, .46), W, 0, .75, .34); o(bx(.5, .01, .36), '#b9c8cc', 0, .904, .34); o(bx(.24, .05, .1), CH, 0, 1.02, .16); area(.3, .57, .9, .6); }
+      if (type === 'dish') { o(bx(.58, .8, .02), '#cdd4d7', 0, .45, .715); o(bx(.4, .02, .03), DK, 0, .78, .735); }
+      if (type === 'washer') { o(bx(.6, .86, .58), W, 0, .43, .42); o(cyl(.19, .02, 30), CH, 0, .43, .715, Math.PI / 2); o(cyl(.14, .025, 30), DK, 0, .43, .717, Math.PI / 2); o(bx(.5, .08, .01), '#c5d2d8', 0, .78, .714); area(.3, .73, .86); }
+      if (type === 'heater') { o(cyl(.21, .72, 30), W, 0, 2.12, .34); o(cyl(.17, .04, 30), DK, 0, 1.75, .34); o(cyl(.035, .01), '#d94a3a', 0, 2.1, .552, Math.PI / 2); area(.21, .56, 2.48, 1.73, false); }
+      if (type === 'pump') { o(bx(.55, .06, .3), DK, 0, .05, 0); o(cyl(.12, .34, 24), '#1f6fb2', .08, .24, 0, 0, 0, Math.PI / 2); o(cyl(.15, .1, 24), '#17558a', -.16, .24, 0, 0, 0, Math.PI / 2); hit(x - .3, z - .18, x + .3, z + .18, .42); }
+      if (type === 'rtank') { o(cyl(1, 1.75, 40), '#eef1ee', 0, 1.15, 0); o(cyl(1.02, .05, 40), '#c9d2d2', 0, .7, 0); o(cyl(1.02, .05, 40), '#c9d2d2', 0, 1.5, 0); o(cyl(1, .22, 40, .32), '#e2e8e5', 0, 2.13, 0); o(cyl(.95, .28, 8), '#7d8488', 0, .14, 0); hit(x - .85, z - .85, x + .85, z + .85, 2.2); }
+      if (type === 'gtank') { o(bx(.7, .03, .7), '#6f7a80', .45, .015, .7); o(cyl(.02, .2, 8), DK, .45, .05, .7, 0, 0, Math.PI / 2); }
+      if (type === 'meter') { o(bx(.6, .04, .5), '#5a656b', 0, .02, 0); o(cyl(.12, .09, 26), '#1f6fb2', 0, .08, 0); o(cyl(.1, .01, 26), W, 0, .128, 0); }
+      if (type === 'tap') { const t = frame(x, z, 'n'); t(cyl(.014, .18, 8), '#b08d3a', 0, .6, .18, Math.PI / 2); t(bx(.09, .02, .03), '#b9352c', 0, .64, .2); } }
+    const put = (color, x, z, w, d, h, h0 = 0, walk = true) => { b.geo(bx(w, h, d), color, new T3.Matrix4().makeTranslation(x + w / 2, y + h0 + h / 2, z + d / 2)); hit(x, z, x + w, z + d, h0 + h, h0, walk); };
+    const rug = (c, x, z, w, d) => b.geo(bx(w, .012, d), c, new T3.Matrix4().makeTranslation(x + w / 2, y + .006, z + d / 2));
+    const legs = (x, z, w, d, h) => [[0, 0], [w - .05, 0], [0, d - .05], [w - .05, d - .05]].forEach(([a, c]) => b.geo(bx(.05, h, .05), '#6d5540', new T3.Matrix4().makeTranslation(x + a + .025, y + h / 2, z + c + .025)));
+    const sofa = (c, x, z, w, d, back) => { put(c, x, z, w, d, .42); const t = .2, k = { n: [x, z, w, t], s: [x, z + d - t, w, t], w: [x, z, t, d], e: [x + w - t, z, t, d] }[back]; put(c, k[0], k[1], k[2], k[3], .4, .42); };
+    // kitchens
+    const kc = ['#5f7f8c', '#8a6f55', '#4f6b5d'][f]; put(kc, .1, .1, 2.95, .6, .86); b.geo(bx(2.98, .05, .64), '#2f3336', new T3.Matrix4().makeTranslation(1.59, y + .89, .42)); solid([.1, y + .86, .1], [3.08, y + .915, .74]);
+    for (let i = 0; i < 5; i++) { b.geo(bx(.52, .7, .012), kc, new T3.Matrix4().makeTranslation(.42 + i * .58, y + .47, .706)); b.geo(bx(.14, .015, .02), CH, new T3.Matrix4().makeTranslation(.42 + i * .58, y + .76, .72)); }
+    put(kc, .1, .1, .8, .33, .7, 1.5, false); put(kc, 2.2, .1, .85, .33, .7, 1.5, false); put('#d5dbdd', 3.15, .12, .68, .66, 1.8); put('#a98a66', 1.2, 2.55, 1.2, .7, .04, .72); legs(1.2, 2.55, 1.2, .7, .72);
+    if (f < 2) { rug(f ? '#8c4b43' : '#3f6473', .9, 5.6, 2, 2.6); sofa(f ? '#7d8a78' : '#6e7f8e', .12, 5.5, .85, 2.8, 'w'); sofa(f ? '#7d8a78' : '#6e7f8e', .9, 9.02, 1.4, .85, 's'); put('#8a6f55', 1.5, 6.4, .6, 1, .35); put('#4a3a2d', 3.45, 8.3, .4, 1.4, .5); put('#15181b', 3.72, 8.35, .06, 1.3, .75, .65, false); }
+    const bed = (c, x, z, dir = 1) => { put('#6d5540', x, z, 2, 1.7, .3); put('#f2efe8', x + .05, z + .05, 1.9, 1.6, .22, .3); put(c, dir > 0 ? x + .05 : x + .65, z + .04, 1.3, 1.62, .06, .5); put('#5d4531', dir > 0 ? x + 1.95 : x, z, .06, 1.7, 1.05); };
+    if (f === 0) { rug('#7a3b34', 11, 5.2, 2.2, 3.6); sofa('#a5673f', 13.02, 4.6, .85, 4.6, 'e'); sofa('#a5673f', 10.8, 9.02, 2.2, .85, 's'); put('#6d5540', 11.7, 6.4, .7, 1.2, .38); put('#6d5540', 4.13, 8.4, .36, 1.1, .8); }
+    if (f === 1) { bed('#496a86', 11.88, .6); put('#7d6650', 10.4, 4.26, 1.8, .6, 2.2); bed('#7c5a7a', 11.88, 5.6); put('#7d6650', 10.12, 5.15, .6, 1.8, 2.2); sofa('#7b6b8d', 7.4, 9.02, 2, .85, 's'); }
+    if (f === 2) { bed('#5b7d5f', .12, 6, -1); put('#7d6650', .6, 9.28, 1.8, .6, 2.2); sofa('#6b7f8d', 7.4, 9.02, 2, .85, 's'); }
+  }
+
+  // ---- doors
+  const leafMat = [new T3.MeshPhongMaterial({ color: '#8b6340', shininess: 30 }), new T3.MeshPhongMaterial({ color: '#c9ced1', shininess: 90 })]; leafMat[0].color.convertSRGBToLinear();
+  B.openings.filter(o => o.kind === 'door').forEach(o => { const p = new T3.Group(), w = .89, leaf = new T3.Mesh(new T3.BoxGeometry(w, 2.04, .045), leafMat[0]); leaf.position.set(w / 2, 1.02, 0); p.add(leaf);
+    for (const s of [-1, 1]) { const h = new T3.Mesh(new T3.BoxGeometry(.12, .025, .03), leafMat[1]); h.position.set(w - .1, 1, s * .05); p.add(h); const q = new T3.Mesh(new T3.BoxGeometry(w * .68, .75, .008), leafMat[0]); q.position.set(w / 2, 1.5, s * .025); p.add(q); const q2 = q.clone(); q2.position.y = .5; p.add(q2); }
+    const x = o.axis === 'x' ? o.line : o.at + .055, z = o.axis === 'x' ? o.at + .055 : o.line, base = o.axis === 'x' ? -Math.PI / 2 : 0; p.position.set(x, o.f * FH + .01, z); p.rotation.y = base; scene.add(p);
+    doors.push({ o, p, base, open: false, t: 0, a: o.axis === 'x' ? [o.line - .06, o.f * FH, o.at] : [o.at, o.f * FH, o.line - .06], b: o.axis === 'x' ? [o.line + .06, o.f * FH + 2.05, o.at + 1] : [o.at + 1, o.f * FH + 2.05, o.line + .06] }); });
+
+  // ---- pipes: real material colours, plus an x-ray copy in system colours
+  const pipeCol = { ppr: '#3f9a63', pvc: '#8f979c', hdpe: '#25303a', copper: '#c2703d', steel: '#8d9aa3', iron: '#5b4a42' }, sysCol = { cold: '#2f8bff', hot: '#ff4a3d', drain: '#c78a35', lift: '#a65cff', supply: '#12c4a5' };
+  const pipeMesh = (col, extra) => { const b = batch(); for (const p of B.pipes) p.pts.slice(1).forEach((q, i) => { const a = new T3.Vector3(...p.pts[i]), c = new T3.Vector3(...q), d = c.clone().sub(a), L = d.length(); if (L < .002) return; const r = p.dn / 2000 + extra, m = new T3.Matrix4().makeRotationFromQuaternion(new T3.Quaternion().setFromUnitVectors(new T3.Vector3(0, 1, 0), d.normalize())); m.setPosition(a.clone().add(c).multiplyScalar(.5)); b.geo(new T3.CylinderGeometry(r, r, L, 12), col(p), m); const j = new T3.Matrix4().makeTranslation(c.x, c.y, c.z); b.geo(new T3.SphereGeometry(r * 1.25, 10, 8), col(p), j); }); const g = new T3.Group(); b.flush(g); return g; };
+  const pipes = pipeMesh(p => p.sys === 'hot' && p.mat === 'ppr' ? '#b5524a' : pipeCol[p.mat], 0); scene.add(pipes);
+  const xray = pipeMesh(p => sysCol[p.sys], .006); xray.children.forEach(m => { m.material = new T3.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, depthTest: false }); m.renderOrder = 9; }); xray.visible = false; scene.add(xray);
+
+  // ---- light
+  scene.add(new T3.HemisphereLight('#ffffff', '#8f8678', .74)); const sun = new T3.DirectionalLight('#fff3dc', .5); sun.position.set(6, 12, 9); scene.add(sun); const fill = new T3.DirectionalLight('#dcecff', .22); fill.position.set(-8, 3, -6); scene.add(fill);
+  M.lamp = new T3.MeshBasicMaterial({ color: '#fffbe8' });
+  [0, 1, 2].forEach(buildFloor);
+
+  // ---- queries
+  const D = 1e-9, slab = (o, d, a, b) => { let t0 = 0, t1 = 1e9, ax = 0; for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < D) { if (o[i] < a[i] || o[i] > b[i]) return null; continue; } let p = (a[i] - o[i]) / d[i], q = (b[i] - o[i]) / d[i]; if (p > q) [p, q] = [q, p]; if (p > t0) { t0 = p; ax = i; } t1 = Math.min(t1, q); if (t0 > t1) return null; } return [t0, ax]; };
+  function ray(o, d, max) { let best = null; const test = (s, extra) => { const r = slab(o, d, s.a, s.b); if (r && r[0] > 0 && r[0] < max && (!best || r[0] < best.t)) best = { t: r[0], ax: r[1], s, ...extra }; };
+    for (const F of floorsG) for (const s of F.solids) test(s); for (const q of doors) if (!q.open) test(q, { door: q }); if (!best) return null; best.p = o.map((v, i) => v + d[i] * best.t); best.n = [0, 0, 0]; best.n[best.ax] = d[best.ax] > 0 ? -1 : 1; return best; }
+  function blocked(x, z, y, r = .22) { const hit = s => x > s.a[0] - r && x < s.b[0] + r && z > s.a[2] - r && z < s.b[2] + r && s.b[1] > y + .28 && s.a[1] < y + 1.65; for (const F of floorsG) if (F.blocks.some(hit)) return true; return doors.some(q => !q.open && hit(q)); }
+  function height(x, z, y) { let best = null; const c = h => { if (Math.abs(h - y) < .62 && (best === null || Math.abs(h - y) < Math.abs(best - y))) best = h; };
+    for (let f = 0; f < 3; f++) { const k = B.cell(f, x, z), b = f * FH; if (k === '.') { if (!f) c(0); } else if (k !== 'T') c(b); else { if (z < 4.15) c(b); if (f < 2) { if (z >= 6.76) c(b + 1.8); else { const t = Math.max(0, (z - 4.15) / 2.61); if (x < 8.5) c(b + 1.8 * t); else c(b + 3.6 - 1.8 * t); } } } } return best; }
+  const open = id => { opened.add(id); buildFloor(+id.split(':')[1]); };
+  const reset = () => { opened.clear(); doors.forEach(d => { d.open = false; }); [0, 1, 2].forEach(buildFloor); };
+  // Which space does an opened panel expose?
+  function volume(id) { const [k, f, a, b, c, r, side] = id.split(':'), y = f * FH; if (k === 'F') return [[+a, y - .3, +b], [+a + 1, y, +b + 1]]; if (k === 'C') return [[+a, y + 2.68, +b], [+a + 1, y + 3.32, +b + 1]];
+    const L = +b, s = +c, h = [[0, 1.1], [1.1, 2.2], [2.2, 3.6]][r], S = a === 'z' && L === 1 && s === 6; return a === 'x' ? [[L - H, y + h[0], s], [L + H, y + h[1], s + 1]] : [[s, y + h[0], S ? 0 : L - H], [s + 1, y + h[1], L + H]]; }
+  const inside = (id, p, e = .02) => { const [a, b] = volume(id); return p.every((v, i) => v > a[i] - e && v < b[i] + e); };
+  return { scene, doors, xray, pipes, ray, blocked, height, open, opened, reset, inside, mats: M };
+})();
+</script>
+<script>
+// Isolation valves and the test rig. Each floor has a cold, a hot and a drain valve below the shaft hatch.
+// Supply lines: fill with water, bleed, watch the gauge, then add a little air; the air bubbling out of the leak is what the listening device hears.
+// Drains get water only: the leak shows up as rising moisture.
+const KIT = (() => {
+  const B = BUILDING, T3 = THREE, FH = B.FH;
+  // Gauge bands in bar. TRAINING VALUES chosen for this simulator: low air for locating only, never a strength test.
+  const limits = { supply: { lo: .3, hi: .5 }, drain: { lo: .2, hi: .35 } };
+  const names = { cold: 'البارد', hot: 'الحار', drain: 'الصرف' }, colors = { cold: '#1f6fd6', hot: '#cf3328', drain: '#8a5a1c' };
+  const loss = { crack: 10, joint: 18, pin: 22, hair: 40 };   // seconds for a water-filled line to fall to about a third
+  const valves = [0, 1, 2].flatMap(f => ['cold', 'hot', 'drain'].map((sys, i) => ({ id: f + sys, f, sys, mat: sys === 'drain' ? 'pvc' : f === 1 ? 'copper' : 'ppr', p: [6.2 + i * .3, f * FH + .8, 1.17], label: `${names[sys]}، ${B.floors[f].name}` })));
+  const zone = pipe => pipe.f + pipe.sys, mat = (c, s = 60) => new T3.MeshPhongMaterial({ color: new T3.Color(c).convertSRGBToLinear(), shininess: s });
+  const mesh = (g, geo, m, x, y, z, rx = 0, rz = 0) => { const o = new T3.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); g.add(o); return o; };
+  const brass = mat('#c9a24a', 90), steel = mat('#c3ccd1', 90), dark = mat('#1f2a33');
+  const plate = (t, c) => { const k = document.createElement('canvas'); k.width = 128; k.height = 56; const g = k.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 128, 56); g.fillStyle = '#fff'; g.font = '700 34px "IBM Plex Sans Arabic",Tahoma,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 30); const x = new T3.CanvasTexture(k); x.encoding = T3.sRGBEncoding; return new T3.MeshBasicMaterial({ map: x }); };
+  for (const v of valves) { const g = new T3.Group(); g.position.set(...v.p); WORLD.scene.add(g);
+    mesh(g, new T3.CylinderGeometry(.022, .022, .2, 16), brass, 0, 0, 0); mesh(g, new T3.SphereGeometry(.036, 18, 14), brass, 0, 0, 0); mesh(g, new T3.CylinderGeometry(.014, .014, .1, 12), brass, 0, 0, .04, Math.PI / 2); mesh(g, new T3.CylinderGeometry(.018, .018, .03, 6), steel, 0, 0, .1, Math.PI / 2);
+    for (const s of [-1, 1]) mesh(g, new T3.CylinderGeometry(.03, .03, .022, 6), brass, 0, s * .09, 0);
+    v.lever = new T3.Group(); v.lever.position.set(0, .03, .045); g.add(v.lever); mesh(v.lever, new T3.BoxGeometry(.024, .13, .012), mat(colors[v.sys]), 0, .05, 0);
+    const l = new T3.Mesh(new T3.PlaneGeometry(.17, .075), plate(names[v.sys].slice(2), colors[v.sys])); l.position.set(0, .2, -.06); g.add(l); }
+
+  // The pump itself: a small box with a dial, standing on the floor and hosed to the valve in use
+  const unit = new T3.Group(); unit.visible = false; WORLD.scene.add(unit); let hose = null;
+  mesh(unit, new T3.BoxGeometry(.34, .2, .22), mat('#0079ad'), 0, .13, 0); mesh(unit, new T3.CylinderGeometry(.075, .075, .3, 20), dark, 0, .28, -.03, 0, Math.PI / 2); mesh(unit, new T3.CylinderGeometry(.062, .062, .03, 26), steel, .05, .15, .12, Math.PI / 2); mesh(unit, new T3.CylinderGeometry(.052, .052, .032, 26), mat('#ffffff'), .05, .15, .122, Math.PI / 2); mesh(unit, new T3.CylinderGeometry(.012, .012, .12, 10), steel, -.12, .28, .02);
+  const needle = mesh(unit, new T3.BoxGeometry(.006, .045, .004), mat('#cf3328'), .05, .165, .141);
+
+  // stage: 'water' (fill, bleed, watch the gauge) then 'air' or 'gas' (supply lines only; tracer gas goes into a drained pipe).
+  // swapped: air fed from the far end, which silences air passing through standing water but not a real leak. fill 0-1. trapped: air left in the water, which hides a pressure drop.
+  // open: regulated air feed on. reach: how far the air has travelled towards the leak. test: the timed gauge watch.
+  const blank = () => ({ p: 0, set: 0, fill: 0, trapped: true, stage: 'water', open: false, swapped: false, reach: 0, testT: 0, p0: 0, result: null, pumping: false });
+  const st = { v: null, reliefs: 0, ...blank() }, HOLD = 10, RELIEF = .7, MAX = 1;
+  const lim = () => st.v && limits[st.v.sys === 'drain' ? 'drain' : 'supply'], retest = () => { st.testT = 0; st.result = null; };
+  function attach(v) { Object.assign(st, blank(), { v, trapped: v.sys !== 'drain' }); v.lever.rotation.z = -Math.PI / 2; const y = v.f * FH, end = new T3.Vector3(v.p[0], v.p[1], v.p[2] + .11); unit.position.set(6.5, y, 1.42); unit.visible = true;
+    const a = new T3.Vector3(6.38, y + .34, 1.44); hose = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3([a, new T3.Vector3(a.x, y + .55, 1.5), new T3.Vector3(v.p[0], y + .72, 1.42), end]), 32, .011, 8), dark); WORLD.scene.add(hose); }
+  function detach() { if (!st.v) return; st.v.lever.rotation.z = 0; Object.assign(st, blank(), { v: null }); unit.visible = false; WORLD.scene.remove(hose); hose.geometry.dispose(); hose = null; }
+  const empty = () => { if (st.v) Object.assign(st, blank(), { trapped: st.v.sys !== 'drain' }); };
+  const bleed = () => { if (st.stage !== 'water' || st.fill < 1 || !st.trapped) return false; st.trapped = false; st.p *= .5; retest(); return true; };
+  const inject = () => { if (st.stage !== 'water' || st.fill < 1 || st.v.sys === 'drain') return false; Object.assign(st, { stage: 'air', open: true, set: st.p, reach: 0 }); retest(); return true; };
+  const gas = () => { if (!st.v || st.stage !== 'water' || st.v.sys === 'drain') return false; Object.assign(st, blank(), { stage: 'gas', open: true, trapped: false }); return true; };
+  const swap = () => { if (st.stage !== 'air') return false; st.swapped = !st.swapped; st.reach = Math.min(st.reach, .5); return true; };
+  const toggle = () => { if (st.stage !== 'water') st.open = !st.open; return st.open; };
+  // Advances the line and returns what just happened: 'relief', 'reach', 'leak' or 'hold'.
+  function tick(dt, leaks) { if (!st.v) return null; const L = lim(), mine = leaks.filter(q => zone(q.pipe) === st.v.id); let ev = null;
+    if (st.stage === 'water') {
+      if (st.pumping) { retest(); if (st.fill < 1) st.fill = Math.min(1, st.fill + dt / 2.5); else st.p += dt * .13; }
+      else { for (const q of mine) st.p -= st.p * dt / (loss[q.type] * (st.trapped ? 60 : 1));
+        if (st.fill === 1 && !st.result) { if (!st.testT && st.p >= L.lo) st.p0 = st.p; if (st.p >= L.lo || st.testT) { st.testT += dt; if (st.p < L.lo * .98 || st.testT >= HOLD) ev = st.result = st.p / st.p0 < .97 ? 'leak' : 'hold'; } } }
+    } else {
+      if (st.pumping) { st.open = true; st.p += dt * .13; st.set = st.p; }
+      if (st.open && st.p > .15 && st.reach < 1) { st.reach = Math.min(1, st.reach + dt / 5); if (st.reach === 1 && mine.length) { st.p *= .45; ev = 'reach'; } }
+      if (mine.length && st.reach === 1 && !st.open) st.p -= st.p * dt / 1.6;
+      else if (st.open && st.p < st.set) st.p = Math.min(st.set, st.p + dt * .07);
+    }
+    if (st.p > RELIEF) { st.p = st.set = L.lo; st.pumping = false; st.reliefs++; retest(); ev = 'relief'; }
+    st.p = Math.max(0, st.p); needle.rotation.z = 2.3 - 4.6 * Math.min(1, st.p / MAX); return ev; }
+  // Bubbling, 0-1. Only air reaching the leak in its own supply line makes any.
+  const drive = pipe => !st.v || zone(pipe) !== st.v.id || st.stage !== 'air' || st.reach < 1 || st.p < .06 ? 0 : Math.min(1, Math.sqrt((st.p - .05) / .25));
+  const gasOut = pipe => !!st.v && zone(pipe) === st.v.id && st.stage === 'gas' && st.reach === 1 && st.p > .06;
+  // Water coming out of a leak, 0-1. This is what wets the surface when a drain is filled.
+  const flow = pipe => !st.v || zone(pipe) !== st.v.id || st.stage !== 'water' || st.p < .04 ? 0 : Math.min(1, st.p / .25);
+  const state = () => { const L = lim(); return st.p > L.hi ? 'high' : st.p >= L.lo ? 'ok' : 'low'; };
+  const show = () => (Math.floor(st.p * 100 + 1e-6) / 100).toFixed(2);
+  function dial(c) { const g = c.getContext('2d'), w = c.width, h = c.height, x = w / 2, y = h * .5, R = h * .46, a0 = Math.PI * .75, span = Math.PI * 1.5, L = lim(), at = v => a0 + span * Math.min(1, v / MAX); g.clearRect(0, 0, w, h);
+    g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#f7fafc'; g.fill(); g.lineWidth = R * .07; g.strokeStyle = '#8fa3b2'; g.stroke(); const arc = (a, b, col) => { g.beginPath(); g.arc(x, y, R * .84, at(a), at(b)); g.lineWidth = R * .1; g.strokeStyle = col; g.stroke(); };
+    arc(0, L.lo, '#c5d3dd'); arc(L.lo, L.hi, '#1f9d55'); arc(L.hi, RELIEF, '#f2a413'); arc(RELIEF, MAX, '#d92b2b'); g.strokeStyle = g.fillStyle = '#12304f'; g.font = `600 ${Math.round(R * .15)}px "IBM Plex Sans Arabic",Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+    for (let i = 0; i <= 50; i++) { const a = at(i / 50), big = i % 5 === 0; g.beginPath(); g.moveTo(x + Math.cos(a) * R * .78, y + Math.sin(a) * R * .78); g.lineTo(x + Math.cos(a) * R * (big ? .67 : .73), y + Math.sin(a) * R * (big ? .67 : .73)); g.lineWidth = big ? 3 : 1.2; g.stroke(); if (i % 10 === 0) g.fillText(String(i / 50), x + Math.cos(a) * R * .52, y + Math.sin(a) * R * .52); } g.fillText('bar', x, y + R * .55);
+    const a = at(st.p); g.beginPath(); g.moveTo(x - Math.cos(a) * R * .15, y - Math.sin(a) * R * .15); g.lineTo(x + Math.cos(a) * R * .76, y + Math.sin(a) * R * .76); g.lineWidth = R * .04; g.lineCap = 'round'; g.strokeStyle = '#d92b2b'; g.stroke(); g.beginPath(); g.arc(x, y, R * .08, 0, 7); g.fillStyle = '#12304f'; g.fill(); }
+  return { valves, limits, HOLD, st, attach, detach, empty, bleed, inject, gas, swap, toggle, tick, drive, gasOut, flow, state, show, dial, lim, zone, reset() { detach(); st.reliefs = 0; } };
+})();
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), B = BUILDING, S = SCENARIOS, T3 = THREE, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const canvas = $('world'), renderer = new T3.WebGLRenderer({ canvas, antialias: true }); renderer.outputEncoding = T3.sRGBEncoding; renderer.toneMapping = T3.ACESFilmicToneMapping; renderer.toneMappingExposure = .98; renderer.autoClear = false;
+const cam = new T3.PerspectiveCamera(72, 1, .04, 80); cam.rotation.order = 'YXZ'; WORLD.scene.add(cam);
+const me = { x: 5.5, y: 0, z: 9, yaw: 0, pitch: -.12, eye: 1.6, low: false };
+const pipeOf = id => B.pipes.find(p => p.id === id), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+let device = 'ear', issues = [], wrong = 0, aim = null, started = false, over = false, reading = null, xray = false, time = 0, minLevel = null, ghost = null, safe = false, unsafe = 0, log = [], level = 'mid', plan = null, t0 = 0, tEnd = 0, probe = 'rod', view = null, uses = { gas: 0, cam: 0, open: [], meter: [], seen: [] };   // ghost: the round's false noise. log: every timed gauge watch
+
+// ---------------- signs on ceilings, walls and floors
+const decalTex = {}, decal = kind => decalTex[kind] ??= (() => { const c = document.createElement('canvas'), s = c.width = c.height = 256, g = c.getContext('2d'), R = Math.random;
+  const blob = (r, fill, wob = .12, x = 128, y = 128) => { g.beginPath(); const ph = R() * 6; for (let a = 0; a <= 6.29; a += .1) { const q = r * (1 + wob * Math.sin(a * 3 + ph) + wob * .6 * Math.sin(a * 5 + ph * 2)); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = fill; g.fill(); };
+  const soft = (r, col, a) => { const q = g.createRadialGradient(128, 128, r * .3, 128, 128, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(0, 0, s, s); };
+  if (kind === 'stain') { g.filter = 'blur(2px)'; for (const [r, a] of [[104, .5], [98, .0], [82, .45], [60, .5]]) if (a) { blob(r, `rgba(122,82,34,${a * .55})`); } g.globalCompositeOperation = 'destination-out'; blob(74, 'rgba(0,0,0,.25)'); g.globalCompositeOperation = 'source-over'; blob(34, 'rgba(84,54,22,.45)'); }
+  if (kind === 'mold') { soft(110, '60,70,50', .4); for (let i = 0; i < 420; i++) { const a = R() * 6.29, r = 105 * Math.sqrt(R()) * R() ** .3; g.fillStyle = `rgba(${22 + R() * 22},${32 + R() * 24},24,${.3 + R() * .5})`; g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 1 + R() * 4.5, 0, 7); g.fill(); } }
+  if (kind === 'salt') { soft(115, '120,95,70', .5); for (let i = 0; i < 900; i++) { const a = R() * 6.29, r = 70 + (R() - .5) * 70; g.fillStyle = `rgba(255,255,255,${.25 + R() * .6})`; g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r * .8, .8 + R() * 3.4, 0, 7); g.fill(); } }
+  if (kind === 'bubble') { soft(112, '120,95,60', .38); for (let i = 0; i < 34; i++) { const a = R() * 6.29, r = 88 * Math.sqrt(R()), x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, q = 7 + R() * 15, h = g.createRadialGradient(x - q * .35, y - q * .4, 1, x, y, q); h.addColorStop(0, 'rgba(255,253,246,.9)'); h.addColorStop(.65, 'rgba(232,223,205,.75)'); h.addColorStop(.92, 'rgba(120,100,72,.5)'); h.addColorStop(1, 'rgba(110,90,62,0)'); g.fillStyle = h; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } }
+  if (kind === 'damp') { soft(118, '70,95,110', .42); for (let i = 0; i < 160; i++) { const a = R() * 6.29, r = 100 * Math.sqrt(R()); g.fillStyle = `rgba(235,248,255,${.3 + R() * .5})`; g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 1 + R() * 2.4, 0, 7); g.fill(); } }
+  if (kind === 'wet') { g.filter = 'blur(3px)'; blob(98, 'rgba(24,42,54,.5)', .14); blob(70, 'rgba(18,36,48,.32)', .16, 118, 136); g.filter = 'none'; g.strokeStyle = 'rgba(235,248,255,.5)'; g.lineWidth = 5; g.lineCap = 'round'; for (const [x, y, r] of [[118, 112, 56], [150, 150, 30]]) { g.beginPath(); g.arc(x, y, r, 3.6, 4.7); g.stroke(); } }
+  const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; return t; })();
+function addSign(issue, g, i) { const m = new T3.Mesh(new T3.PlaneGeometry(g.size, g.size), new T3.MeshPhongMaterial({ map: decal(g.kind), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, shininess: g.kind === 'wet' ? 160 : 5, specular: g.kind === 'wet' ? 0xbfd6e6 : 0x050505 }));
+  const e = .004 + i * .001; m.position.set(...g.p.map((v, k) => v + g.n[k] * e)); m.lookAt(...g.p.map((v, k) => v + g.n[k])); if (g.surf !== 'wall') m.rotation.z += i * 1.7; m.renderOrder = 1; WORLD.scene.add(m); return { ...g, mesh: m, hidden: false }; }
+const cellOf = g => { const [x, , z] = g.p, f = g.f; return g.surf === 'wall' ? null : `${g.surf === 'ceil' ? 'C' : 'F'}:${f}:${Math.floor(x)}:${Math.floor(z)}`; };
+
+// first: true for the fixed opening round, a trainer's plan { name, leaks, decoys, ghost }, or nothing for a random round at the current level.
+function newRound(first) { plan = first && first.leaks ? first : null; first = first === true; uses = { gas: 0, cam: 0, open: [], meter: [], seen: [] }; t0 = time;
+  for (const q of issues) { q.signs.forEach(s => { WORLD.scene.remove(s.mesh); s.mesh.geometry.dispose(); }); q.snd && q.snd.stop(); } WORLD.reset(); KIT.reset(); holdPump = popped = safe = false; unsafe = 0; log = []; ghost && ghost.snd && ghost.snd.stop(); wrong = 0; over = false; minLevel = null; drops.length = 0;
+  const mix = a => a.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(v => v[1]), fl = l => l.signs[0].f;
+  let L = first ? ['g-guest', 'fc-kitchen', 'f-heater'].map(id => S.leaks.find(l => l.id === id)) : null;
+  let nd = { easy: 1, mid: 2, hard: 3 }[level], D = null; const zoneOf = l => KIT.zone(pipeOf(l.pipe)), sys = l => pipeOf(l.pipe).sys;
+  if (plan) { L = plan.leaks.map(id => S.leaks.find(l => l.id === id)).filter(Boolean); D = (plan.decoys || []).map(id => S.decoys.find(l => l.id === id)).filter(Boolean); }
+  else if (!L && level === 'easy') { const pool = mix(S.leaks.filter(l => sys(l) !== 'drain' && l.type !== 'hair')), a = pool[0]; L = [a, pool.find(l => l.type !== a.type && zoneOf(l) !== zoneOf(a))]; }
+  else if (!L && level === 'hard') { const pool = mix(S.leaks); L = [pool.find(l => l.type === 'hair' && sys(l) !== 'drain'), pool.find(l => sys(l) === 'drain' && l.type !== 'hair')]; for (const l of pool) if (L.length < 4 && !L.some(q => zoneOf(q) === zoneOf(l))) L.push(l); }
+  if (!L) { const pool = mix(S.leaks), g = pool.find(l => fl(l) === 0), a = pool.find(l => l !== g && fl(l) === 1 && l.type !== g.type), c = pool.find(l => l !== g && l !== a && l.type !== g.type && l.type !== a.type); L = [g, a, c]; }
+  issues = [...L, ...(D || mix(S.decoys).slice(0, nd))].map(l => { const pipe = l.pipe && pipeOf(l.pipe), s = pipe && S.snap(pipe, l.p); return { ...l, pipe, real: !!pipe, src: s ? s.q : null, at: s ? s.at : 0, signs: l.signs.map((g, i) => addSign(l, g, i)), open: false, fixed: false, verified: false, soak: 0, gas: 0, dry: 0, answer: null, snd: null }; });
+  // The false noise sits on the same line as a real leak, at another spot of the library that has no leak or sign this round.
+  const spots = S.leaks.filter(l => { const p = pipeOf(l.pipe); return p.sys !== 'drain' && !L.includes(l) && L.some(r => { const o = pipeOf(r.pipe); return KIT.zone(o) === KIT.zone(p) && dist(r.p, l.p) > 2; }); }), pick = first ? spots.find(l => l.id === 'f-master') : mix(spots)[0];
+  ghost = pick && (plan ? plan.ghost : level !== 'easy') ? (() => { const pipe = pipeOf(pick.pipe), s = S.snap(pipe, pick.p); return { type: 'slug', pipe, src: s.q, at: s.at, snd: null }; })() : null;
+  hookSounds(); score(); window.SIM && SIM.onRound && SIM.onRound();
+}
+
+// ---------------- sound: air bubbling out of a wet pipe, heard only through the listening device
+function hookSounds() { if (AUDIO.on) for (const q of issues) if (q.real && !q.fixed && !q.snd) q.snd = AUDIO.source(q.type, B.materials[q.pipe.mat].peak); if (AUDIO.on && ghost && !ghost.snd) ghost.snd = AUDIO.source('slug', B.materials[ghost.pipe.mat].peak); }
+const fade = (d, range) => d >= range ? 0 : Math.exp(-d / .95) * (1 - (d / range) ** 2);
+// Sound carried by the pipe: distance from probe to the pipe wall, then along the pipe to the leak. Copper and steel carry further than plastic.
+function carried(q, pt) { const s = S.snap(q.pipe, pt), m = B.materials[q.pipe.mat]; return Math.max(Math.exp(-Math.max(0, s.dist - .1) / .8) * Math.exp(-Math.abs(s.at - q.at) / m.reach), Math.exp(-Math.max(0, dist(pt, q.src) - .1) / 1.1)); }
+const band = c => { const a = +$('hp').value, b = +$('lp').value; return 1 / Math.sqrt(1 + (a / Math.max(40, c)) ** 4) / Math.sqrt(1 + (c / b) ** 4); };
+// Three ways to listen. rod: exact, on the surface over the leak. ground: hears further from the floor but blurs the spot. hydro: on the valve in use, tells that the line leaks but not where.
+const pickUp = q => { if (probe === 'hydro') { const v = valveNear(); return v && v === KIT.st.v ? .85 * Math.exp(-dist(q.src, v.p) / 14) : 0; } if (probe === 'ground') { if (aim.s.kind !== 'floor') return 0; const s = S.snap(q.pipe, aim.p), m = B.materials[q.pipe.mat]; return .8 * Math.max(Math.exp(-Math.max(0, s.dist - .1) / .9) * Math.exp(-Math.abs(s.at - q.at) / (m.reach * 1.6)), Math.exp(-Math.max(0, dist(aim.p, q.src) - .1) / 1.3)); } return carried(q, aim.p); };
+// Why the device is silent right now. It names the missing step, never whether the line leaks.
+const quiet = () => { const s = KIT.st; if (!s.v) return 'الخط ساكت. شبّك الجهاز على محبس بارد أو حار'; if (s.v.sys === 'drain') return 'الصرف ما له صوت. استخدم جهاز الرطوبة'; if (s.stage === 'gas') return 'غاز التتبع ما له صوت. خذ جهاز الغاز'; if (s.stage === 'water') return 'الموية لحالها ما لها صوت. ارجع للمحبس واحقن هواء'; if (!s.open) return 'الهواء مسكّر. افتحه'; if (s.reach < 1) return s.p < .15 ? 'الضغط قليل. ارفع الهواء للأخضر' : 'استنى، الهواء يمشي في الخط'; if (clamp(Math.round(me.y / B.FH), 0, 2) !== s.v.f) return 'الجهاز مشبوك على ' + B.floors[s.v.f].name + '. روح له'; return 'ما فيه صوت هنا. وجّهها أسفل الجدران وامش'; };
+function hear() {
+  const probing = device === 'sound' && aim && aim.t < 3.6, close = probing ? clamp(1 - (aim.t - .8) / 3, 0, 1) : 0; let top = 0;   // close: louder as the trainee walks up to the surface
+  for (const q of issues) { if (!q.real || q.fixed) continue; const t = S.types[q.type], lv = probing ? t.base * KIT.drive(q.pipe) * close * pickUp(q) * band(t.hz) : 0; top = Math.max(top, lv); q.snd && q.snd.levels(0, lv / 100); }
+  if (ghost) { const t = S.types.slug, lv = probing && KIT.st.open && !KIT.st.swapped ? t.base * KIT.drive(ghost.pipe) * close * pickUp(ghost) * band(t.hz) : 0; top = Math.max(top, lv); ghost.snd && ghost.snd.levels(0, lv / 100); }
+  return probing ? top : null;
+}
+
+// ---------------- heat and moisture
+const isDrain = q => q.real && q.pipe.sys === 'drain';   // a drain leak reads like condensation until its line is filled
+// Hydrogen at the surface in ppm. It seeps out slowly, drifts up a little and spreads wider than sound, so it is less exact.
+const gasAt = p => { let v = 0; for (const q of issues) if (q.real && q.gas > 0) v += 900 * q.gas * Math.exp(-((dist(p, [q.src[0], q.src[1] + .2, q.src[2]]) / .75) ** 2)); return clamp(v, 0, 999); };
+const heat = () => { const h = []; for (const q of issues) { const k = q.fixed ? 1 - q.dry : 1; if (q.type === 'old' || k <= 0) continue; const d = (q.type === 'cond' ? -4 : -6.5) * k; if (q.src) h.push([...q.src, d]); q.signs.forEach(s => h.push([...s.p, d * .75])); } return h.slice(0, 16); };
+const tempAt = p => { let t = 26 + .55 * Math.sin(p[0] * .8 + p[2] * .3) * Math.cos(p[1] * .9); let hi = 0, lo = 0; for (const [x, y, z, d] of heat()) { const v = d * Math.exp(-((p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2) / .3); hi = Math.max(hi, v); lo = Math.min(lo, v); } t += hi + lo; return t; };
+const wetAt = p => { let v = 9 + 3 * Math.sin(p[0] * 7 + p[1] * 5) * Math.cos(p[2] * 6); for (const q of issues) { const k = q.fixed ? 1 - q.dry : 1, a = q.type === 'old' ? 5 : q.type === 'cond' ? 34 : isDrain(q) ? 34 + 54 * q.soak : 86; q.signs.forEach(s => { v = Math.max(v, 9 + a * k * Math.exp(-((dist(p, s.p) / (s.size * .55)) ** 2))); }); if (q.src) v = Math.max(v, 9 + (isDrain(q) ? 34 + 56 * q.soak : 88) * k * Math.exp(-((dist(p, q.src) / .5) ** 2))); } return clamp(v, 4, 99); };
+const thermal = new T3.ShaderMaterial({ side: T3.DoubleSide, uniforms: { h: { value: Array.from({ length: 16 }, () => new T3.Vector4()) }, gray: { value: 0 } },
+  vertexShader: 'varying vec3 w,n;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*p;}',
+  fragmentShader: `varying vec3 w,n;uniform vec4 h[16];uniform float gray;
+  vec3 iron(float v){vec3 c=mix(vec3(.02,.05,.24),vec3(.42,.1,.66),smoothstep(0.,.3,v));c=mix(c,vec3(.88,.14,.2),smoothstep(.3,.55,v));c=mix(c,vec3(1.,.64,.05),smoothstep(.55,.78,v));return mix(c,vec3(1.,.97,.75),smoothstep(.78,1.,v));}
+  void main(){float t=26.+.55*sin(w.x*.8+w.z*.3)*cos(w.y*.9);float hi=0.,lo=0.;for(int i=0;i<16;i++){vec3 d=w-h[i].xyz;float e=h[i].w*exp(-dot(d,d)/.3);hi=max(hi,e);lo=min(lo,e);}t+=hi+lo;
+  t+=.8*dot(normalize(n),vec3(.35,.5,.25));float v=clamp((t-18.)/18.,0.,1.);gl_FragColor=vec4(gray>.5?vec3(v):iron(v),1.);}` });
+
+// ---------------- what comes out of an uncovered leak: a spray of air and droplets, or falling water
+const drops = [], MAXD = 260, dGeo = new T3.BufferGeometry(), dPos = new Float32Array(MAXD * 3).fill(-99); dGeo.setAttribute('position', new T3.BufferAttribute(dPos, 3)); const water = new T3.Points(dGeo, new T3.PointsMaterial({ color: '#ffffff', size: .016, transparent: true, opacity: .5 })); water.frustumCulled = false; WORLD.scene.add(water);
+function drip(dt) { for (const q of issues) { if (!q.real || q.fixed) continue; const air = KIT.drive(q.pipe), wet = KIT.flow(q.pipe); q.gas = clamp(q.gas + (KIT.gasOut(q.pipe) ? dt / 12 : -dt / 25), 0, 1); if (wet && isDrain(q)) q.soak = Math.min(1, q.soak + dt / 7); if (!q.open || !(air || wet)) continue;
+    const pulse = Math.sin(time * (air ? 9 : 5)) > 0, n = { pin: 60, crack: 150, joint: pulse ? 110 : 0, hair: 7 }[q.type] * dt, fast = { pin: 1.6, crack: 1.9, joint: 1.2, hair: .5 }[q.type] * (air ? 1 : .45);
+    for (let i = 0; i < n && (n - i >= 1 || Math.random() < n - i); i++) { if (drops.length >= MAXD) break; drops.push({ p: [...q.src], v: q.signs[0].n.map(n => n * fast * (.5 + Math.random()) + (Math.random() - .5) * fast * (air ? .5 : .12)), g: air ? 0 : 9.8, end: air ? -9 : q.signs[0].f * B.FH, life: air ? .22 + Math.random() * .25 : 2 }); } }
+  for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.v = d.v.map(v => v * (1 - (d.g ? .3 : 2.5) * dt)); d.v[1] -= d.g * dt; d.p = d.p.map((v, k) => v + d.v[k] * dt); if (d.life) d.life -= dt; if (d.p[1] < d.end || d.life < 0) drops.splice(i, 1); }
+  for (let i = 0; i < MAXD; i++) { const d = drops[i]; dPos[i * 3] = d ? d.p[0] : 0; dPos[i * 3 + 1] = d ? d.p[1] : -99; dPos[i * 3 + 2] = d ? d.p[2] : 0; } dGeo.attributes.position.needsUpdate = true; }
+
+// ---------------- handheld tools
+const tools = {}; { const mat = c => new T3.MeshPhongMaterial({ color: new T3.Color(c).convertSRGBToLinear(), shininess: 60 }), add = (g, geo, c, x, y, z, rx = 0) => { const m = new T3.Mesh(geo, mat(c)); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); };
+  const a = tools.sound = new T3.Group(); add(a, new T3.CylinderGeometry(.008, .008, .5, 12), '#c3ccd1', 0, .02, -.42, -Math.PI / 2 + .1); add(a, new T3.CylinderGeometry(.03, .024, .11, 20), '#0079ad', 0, 0, -.16, -Math.PI / 2 + .1); add(a, new T3.SphereGeometry(.012, 12, 10), '#15202b', 0, .045, -.67);
+  const w = tools.wet = new T3.Group(); add(w, new T3.BoxGeometry(.075, .035, .17), '#e0b21c', 0, 0, -.25); add(w, new T3.BoxGeometry(.055, .008, .06), '#c2d3a3', 0, .02, -.26); for (const x of [-.018, .018]) add(w, new T3.CylinderGeometry(.002, .003, .06, 8), '#dfe5e8', x, 0, -.36, Math.PI / 2);
+  const h = tools.gas = new T3.Group(); add(h, new T3.BoxGeometry(.08, .04, .15), '#d9601c', 0, 0, -.2); add(h, new T3.BoxGeometry(.06, .008, .06), '#bfe3c8', 0, .023, -.21); add(h, new T3.CylinderGeometry(.006, .006, .2, 10), '#20303c', 0, .005, -.36, -Math.PI / 2 + .1); add(h, new T3.CylinderGeometry(.016, .009, .04, 16), '#20303c', 0, .017, -.47, -Math.PI / 2 + .1);
+  for (const k in tools) { tools[k].position.set(.19, -.2, -.12); tools[k].rotation.set(.16, .2, 0); tools[k].visible = false; if (k === 'sound') tools[k].scale.set(.6, .6, .9); cam.add(tools[k]); } }
+
+// ---------------- actions
+const toast = (t, ms = 4200) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, ms); };
+const near = (r = 1.35) => { if (!aim || aim.t > 3) return null; let b = null; for (const q of issues) { const ds = [...q.signs.filter(s => !s.hidden).map(s => dist(aim.p, s.p) - s.size * .3), ...(q.src ? [dist(aim.p, q.src)] : [])], d = Math.min(...ds); if (d < r && (!b || d < b.d)) b = { q, d }; } return b && b.q; };
+const canOpen = () => aim && aim.t < 2.6 && aim.s.id && ['floor', 'ceil', 'wall'].includes(aim.s.kind) ? aim.s : null;
+const doorNear = () => { let b = null; const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); for (const d of WORLD.doors) { const c = [(d.a[0] + d.b[0]) / 2, (d.a[2] + d.b[2]) / 2], X = c[0] - me.x, Z = c[1] - me.z, r = Math.hypot(X, Z); if (Math.abs(d.a[1] - me.y) < 1 && r < 2.1 && (X * fx + Z * fz) / r > .45 && (!b || r < b.r)) b = { d, r }; } return b && b.d; };
+const valveNear = () => { if (!aim || aim.t > 2.4) return null; let b = null; for (const v of KIT.valves) { const r = dist(aim.p, v.p); if (r < .65 && (!b || r < b.r)) b = { v, r }; } return b && b.v; };
+const atPump = () => KIT.st.v && dist([me.x, me.y + 1, me.z], KIT.st.v.p) < 2.3;
+let holdPump = false, popped = false, chug = 0;   // popped: after the relief valve lifts, the pump stays off until the button is released
+const train = () => $('mode').value === 'train';
+function pumpTick(dt) { const s = KIT.st, want = holdPump || keys.has('Space'); if (!want) popped = false; s.pumping = !!(want && !popped && s.v && !busy() && !over && atPump()); if (s.pumping && (chug -= dt) < 0) { chug = .2; AUDIO.fx.chug(); }
+  const before = s.p0, ev = KIT.tick(dt, issues.filter(q => q.real && !q.fixed)), drain = s.v && s.v.sys === 'drain';
+  if (ev === 'leak' || ev === 'hold') log.push({ line: s.v.label, p0: s.p0 || before, p1: s.p, sec: Math.round(s.testT), trapped: s.trapped, ok: ev === 'hold' });
+  if (ev === 'relief') { popped = true; AUDIO.fx.vent(); toast('الضغط زاد وفتح صمام الأمان. انخصم منك 5 درجات. وقّف عند الأخضر.', 7000); }
+  if (ev === 'reach' && train()) toast(s.stage === 'gas' ? 'نزل الجيج فجأة: الغاز وصل للتسريب. استنى شوي لين يطلع للسطح، وخذ جهاز الغاز.' : 'نزل الجيج فجأة: الهواء وصل للتسريب. خذ السماعة ودوّر الفقاعات. إذا الصوت ضعيف، نفّس وجرب غاز التتبع.', 9000);
+  if (ev === 'leak') toast(!train() ? 'نزل الجيج.' : drain ? 'نزل الجيج: الصرف فيه تسريب. خذ جهاز الرطوبة وقس العلامات أسفل جدران هذا الدور وفي سقف الدور اللي تحته.' : 'نزل الجيج: الخط فيه تسريب. الحين احقن هواء عشان تسمع مكانه.', 9000);
+  if (ev === 'hold') { if (s.trapped) toast(train() ? 'الجيج ثابت، بس باقي هواء في الخط والنتيجة ما يعتمد عليها. طلّع الهواء وارفع الضغط من جديد.' : 'ثبت الجيج.', 8000);
+    else { const L = issues.filter(q => q.real && q.fixed && !q.verified && KIT.zone(q.pipe) === s.v.id); L.forEach(q => q.verified = true); score(); const done = issues.every(q => !q.real || q.verified); toast(!train() ? 'ثبت الجيج.' : done && L.length ? 'ثبت الجيج وتأكدت من كل الإصلاحات. اضغط «النتيجة» عشان تشوف درجتك.' : L.length ? 'ثبت الجيج: الإصلاح سليم.' : 'ثبت الجيج: هذا الخط ما فيه تسريب. انتقل لمحبس ثاني.', 8000); } } }
+const feed = s => (s.open ? 'سكّر ' : 'افتح ') + (s.stage === 'gas' ? 'الغاز ' : 'الهواء ');
+// The line under the dial: what the rig is doing now, or the next step.
+function status() { const s = KIT.st, L = KIT.lim(); if (s.p > L.hi) return 'زايد، وقّف أو نفّس'; if (s.stage === 'water') { if (s.fill < 1) return s.fill ? `تعبئة الموية ${Math.floor(s.fill * 100)}%` : 'الخط فاضي، عبّه موية'; if (s.result) return s.result === 'leak' ? 'نزل الجيج' : 'ثبت الجيج'; if (s.testT) return `راقب الجيج: ${Math.ceil(KIT.HOLD - s.testT)}`; return s.trapped && train() ? 'مليان، وفيه هواء محبوس' : 'مليان، ارفع الضغط للأخضر'; }
+  if (s.stage === 'gas') return !s.open ? 'الغاز مسكّر' : s.p < L.lo && s.reach < 1 ? 'ارفع الغاز للأخضر' : s.reach < 1 ? 'الغاز يعبّي الخط' : 'الغاز شغال';
+  if (!s.open) return 'الهواء مسكّر'; if (s.p < L.lo && s.reach < 1) return 'ارفع الهواء للأخضر'; return s.reach < 1 ? 'الهواء يمشي في الخط' : 'الهواء شغال'; }
+const act = {
+  kit() { const v = valveNear(); if (!v || over) return; if (!safe) return safety(); const s = KIT.st; if (s.v === v) return act.detach(); if (s.v) { if (s.p > 0) AUDIO.fx.vent(); KIT.detach(); } KIT.attach(v); minLevel = null; AUDIO.fx.door(); toast(`سكّرت محبس ${v.label}، والجهاز مشبوك عليه. عبّ الخط موية.`, 6000); },
+  bleed() { if (!KIT.st.v || !atPump() || !KIT.bleed()) return; AUDIO.fx.vent(); toast('طلع الهواء المحبوس. ارفع الضغط للأخضر وراقب الجيج.'); },
+  inject() { if (!KIT.st.v || !atPump() || !KIT.inject()) return; AUDIO.fx.chug(); toast('الهواء يدخل على الموية. ارفعه للأخضر واستنى الجيج ينزل فجأة.', 6000); },
+  gas() { if (!KIT.st.v || !atPump() || !KIT.gas()) return; uses.gas++; AUDIO.fx.vent(); toast('فضّينا الخط من الموية. ارفع غاز التتبع للأخضر، وهو 5% هيدروجين و95% نيتروجين.', 7000); },
+  swap() { if (!KIT.st.v || over || !KIT.swap()) return; AUDIO.fx.door(); toast(KIT.st.swapped ? 'الهواء الآن من الطرف الثاني. الصوت اللي يختفي كان موية راكدة، واللي يبقى هو التسريب.' : 'رجع الهواء من طرف المحبس.', 7000); },
+  air() { if (!KIT.st.v || KIT.st.stage === 'water' || over) return; const on = KIT.toggle(), g = KIT.st.stage === 'gas'; AUDIO.fx.door(); toast(g ? (on ? 'الغاز مفتوح.' : 'الغاز مسكّر.') : on ? 'الهواء مفتوح.' : 'الهواء مسكّر. إذا وقف الصوت اللي تسمعه، فهذا هو التسريب.', 5000); },
+  vent() { if (!KIT.st.v || !atPump()) return; if (KIT.st.p > 0) AUDIO.fx.vent(); KIT.empty(); },
+  detach() { if (!KIT.st.v || !atPump()) return; if (KIT.st.p > .02) return toast('الخط مضغوط. نفّس الضغط أول، وبعدها فك الجهاز.'); KIT.detach(); },
+  door() { const d = doorNear(); if (!d) return; if (d.open && me.x > d.a[0] - .3 && me.x < d.b[0] + .3 && me.z > d.a[2] - .3 && me.z < d.b[2] + .3) return toast('ابعد عن الباب شوي عشان يتسكر.'); d.open = !d.open; AUDIO.fx.door(); },
+  open() { const s = canOpen(); if (!s || over) return; const id = s.id; WORLD.open(id); AUDIO.fx.smash(); const hit = issues.filter(q => q.real && !q.fixed && WORLD.inside(id, q.src)); uses.open.push({ kind: s.kind, hit: !!hit.length }); for (const q of issues) for (const g of q.signs) if (!g.hidden && (cellOf(g) === id || (g.surf === 'wall' && id[0] === 'W' && WORLD.inside(id, g.p) && +id.split(':')[6] === (g.n[0] || g.n[2])))) { g.hidden = true; g.mesh.visible = false; }
+    if (hit.length) { hit.forEach(q => q.open = true); toast(hit.some(isDrain) ? 'لقيت التسريب! قرّب من الفتحة وشوف كيف تطلع الموية والصرف معبّى، شخّص نوعه، ثم أصلحه.' : 'لقيت التسريب! اسمع الفقاعات، شخّص نوعه، ثم أصلحه.', 7000); }
+    else { wrong++; toast($('mode').value === 'train' && ghost && WORLD.inside(id, ghost.src) ? 'هذا صوت كاذب من موية راكدة في الماسورة. قبل ما تفتح، اعكس الحقن وشوف إذا الصوت يختفي.' : $('mode').value === 'train' ? 'ما فيه تسريب هنا. مو كل علامة وراها تسريب، افحص الخط وتأكد بالجهاز قبل ما تكسر.' : 'فتحت مكان ما فيه تسريب.'); } score(); },
+  diagnose() { const q = near(); if (!q || over) return; ask(q); },
+  fix() { const q = issues.find(q => q.open && !q.fixed && dist([me.x, me.y + 1, me.z], q.src) < 2.8); if (!q) return; if (!q.answer) return ask(q); const live = KIT.st.v && KIT.zone(q.pipe) === KIT.st.v.id; if (live) { if (KIT.st.p > 0) AUDIO.fx.vent(); KIT.empty(); } q.fixed = true; AUDIO.fx.fix(); q.snd && q.snd.stop(.7); q.snd = null; toast('فضّينا الخط وانصلح التسريب. ارجع عبّه موية وطلّع الهواء: إذا ثبت الجيج فالإصلاح سليم.', 9000); score(); },
+};
+const openSheet = (title, html) => { document.exitPointerLock && document.exitPointerLock(); keys.clear(); $('sheetTitle').textContent = title; $('sheetBody').innerHTML = html; $('sheet').hidden = false; $('close').focus(); };
+const closeSheet = () => { $('sheet').hidden = true; lab.stop(); };
+// Asked once a round, before the first line is pressurised. Every right step has to be ticked and no wrong one.
+const STEPS = [['ألبس نظارة السلامة', 1], ['أبعد الناس عن الخط', 1], ['أستخدم منظّم ضغط', 1], ['أفصل صمام الأمان عشان ما يفتح علي', 0], ['أتأكد إن أطراف الخط مسدودة وثابتة', 1], ['أفتح الهواء على الآخر عشان نخلص بسرعة', 0], ['أنفّس الضغط قبل ما أفك أي شي', 1]];
+function safety() { openSheet('قبل ما تضغط الخط', `<p>علّم على الخطوات الصحيحة فقط.</p><div class="checks">${STEPS.map(([t], i) => `<label><input type="checkbox" data-s="${i}"> ${t}</label>`).join('')}</div><p id="sr" aria-live="polite"></p><button id="sgo" class="main">جاهز، شبّك الجهاز</button>`);
+  let tried = false; $('sgo').onclick = () => { const bad = STEPS.filter(([, ok], i) => !!ok !== document.querySelector(`[data-s="${i}"]`).checked); if (bad.length) { if (!tried) { unsafe++; tried = true; } $('sr').textContent = $('mode').value === 'train' ? bad.map(([t, ok]) => (ok ? 'ناقصك: ' : 'خطر: ') + t).join('. ') + '.' : 'فيه خطوة ناقصة أو غلط. راجعها.'; return; } safe = true; closeSheet(); act.kit(); }; }
+function ask(q) { openSheet('وش تشخيصك؟', `<p>استخدم اللي سمعته وقسته. في الصرف ما فيه صوت، فشوف كيف تطلع الموية بعد ما تكشف المكان.</p><div class="opts">${Object.entries(S.types).filter(([, t]) => !t.noise).map(([k, t]) => `<button data-a="${k}">${t.name}<small>${t.sound}${t.look ? '. في الصرف: ' + t.look : ''}</small></button>`).join('')}</div>`);
+  $('sheetBody').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; q.answer = b.dataset.a; $('sheetBody').onclick = null; closeSheet(); const ok = q.answer === q.type; score(); if ($('mode').value === 'train') toast(ok ? `صحيح: ${S.types[q.type].name}. ${q.real && !q.open ? 'الآن حدد المكان واكشفه.' : ''}` : `مو هذا. ${q.real ? isDrain(q) ? `اكشف المكان والصرف معبّى: ${S.types[q.type].look}.` : `وجّه السماعة وركز: الصوت هنا ${S.types[q.type].sound}.` : 'ما فيه صوت تسريب هنا. قارن الرطوبة والحرارة.'}`, 6500); else toast('انحفظ تشخيصك.'); }; }
+function result() { const L = issues.filter(q => q.real), D = issues.filter(q => !q.real), each = (D.length ? 84 : 100) / L.length / 28, raw = Math.round(L.reduce((s, q) => s + each * ((q.open ? 12 : 0) + (q.answer === q.type ? 12 : 0) + (q.fixed ? 2 : 0) + (q.verified ? 2 : 0)), 0) + D.reduce((s, q) => s + (q.answer === q.type ? 16 / D.length : 0), 0)); /* leaks share 84 and decoys 16, however many the level has */ return { raw, cut: Math.min(raw, (wrong + KIT.st.reliefs + unsafe) * 5), total: Math.max(0, raw - (wrong + KIT.st.reliefs + unsafe) * 5) }; }
+const roomOf = q => { const g = q.signs[0]; return `${B.floors[g.f].name}، ${B.floors[g.f].rooms[B.cell(g.f, g.p[0] + g.n[0] * .3, g.p[2] + g.n[2] * .3)][0]}`; };
+// Inspection report: what was tested, at what pressure, for how long, and what was found.
+function reportText(name) { const b = v => v.toFixed(2), found = issues.filter(q => q.real && q.open);
+  return ['تقرير فحص تسريبات (تدريب على المحاكي)', `الفاحص: ${name || 'غير مذكور'}`, `التاريخ: ${new Date().toLocaleDateString('en-GB')}`, '', 'اختبارات الموية:', ...(log.length ? log.map((t, i) => `${i + 1}. ${t.line}: من ${b(t.p0)} إلى ${b(t.p1)} بار خلال ${t.sec} ثواني. ${t.ok ? (t.trapped ? 'ثابت، والنتيجة غير معتمدة لأن الهواء ما طلع' : 'سليم') : 'فيه تسريب'}.`) : ['ما انعمل أي اختبار.']), '', 'التسريبات المكتشفة:', ...(found.length ? found.map((q, i) => `${i + 1}. ${roomOf(q)}، ${q.signs[0].surf === 'ceil' ? 'السقف' : 'أسفل الجدار'}، خط ${{ cold: 'البارد', hot: 'الحار', drain: 'الصرف' }[q.pipe.sys]}، ${B.materials[q.pipe.mat].name}. التشخيص: ${q.answer ? S.types[q.answer].name : 'ما انحدد'}. ${q.verified ? 'انصلح وتأكد بالموية' : q.fixed ? 'انصلح بدون تأكيد' : 'ما انصلح'}.`) : ['ما انكشف أي تسريب.']), ...(uses.meter.length ? ['', 'فحص العداد:', ...uses.meter.map((m, i) => `${i + 1}. ${m.inlet ? 'المفتوح: ' + m.on : 'مدخل الخزان مسكّر'}. ${m.r ? m.r.toFixed(1) + ' لتر في الدقيقة' : 'العداد واقف'}.`)] : []), ...(uses.seen.length ? ['', 'عيوب شافتها كاميرا الصرف:', ...uses.seen.map((t, i) => `${i + 1}. ${t}.`)] : []), '', `فتحات غلط: ${wrong}. فتح صمام الأمان: ${KIT.st.reliefs}. أخطاء السلامة: ${unsafe}.`].join('\n'); }
+function inspection() { openSheet('تقرير الفحص', '<label for="who">اسم الفاحص</label><input id="who" type="text" autocomplete="off"><textarea id="rt" readonly rows="14" aria-label="نص التقرير"></textarea><div class="opts"><button id="cp">انسخ التقرير</button><button id="bk">ارجع للنتيجة</button></div><p id="cr" aria-live="polite"></p>');
+  const fill = () => $('rt').value = reportText($('who').value.trim()); fill(); $('who').oninput = fill; $('bk').onclick = report;
+  $('cp').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText($('rt').value); ok = true; } catch { $('rt').select(); try { ok = document.execCommand('copy'); } catch {} } $('cr').textContent = ok ? 'انتسخ التقرير.' : 'النسخ ممنوع هنا. النص محدد، انسخه يدوياً.'; }; }
+function report() { if (!over) tEnd = time; over = true; const r = result(), room = roomOf;
+  openSheet('نتيجتك', `<p class="big">${r.total} من 100</p><p>${r.cut ? `الخصم ${r.cut} درجة. ` : ''}فتحات غلط: ${wrong}. مرات فتح صمام الأمان: ${KIT.st.reliefs}. أخطاء السلامة: ${unsafe}.</p>${issues.map(q => `<div class="row"><b>${S.types[q.type].name}</b> ${room(q)}<br>${q.real ? (q.open ? 'لقيت مكانه' : 'ما لقيت مكانه') + '، ' + (q.verified ? 'وأصلحته وتأكدت منه بالموية' : q.fixed ? 'وأصلحته بدون ما تتأكد بالموية' : 'وما انصلح') + '. ' : ''}${q.answer ? (q.answer === q.type ? 'تشخيصك صحيح.' : 'تشخيصك: ' + S.types[q.answer].name + '.') : 'ما شخّصته.'}</div>`).join('')}<div class="opts"><button id="rep">تقرير الفحص</button><button id="again">جولة جديدة</button><button id="look">أكمل التجول</button></div>`);
+  setX(true); $('rep').onclick = inspection; $('again').onclick = () => { closeSheet(); setX(false); newRound(); place(5.5, 0, 9, 0); toast(`جولة جديدة: عدد التسريبات ${issues.filter(q => q.real).length}، في أماكن ثانية.`); }; $('look').onclick = closeSheet; SIM.onReport && SIM.onReport(); }
+const score = () => { const L = issues.filter(q => q.real); $('count').textContent = `${L.filter(q => q.fixed).length} من ${L.length}`; $('wrong').textContent = wrong; $('sure').textContent = L.filter(q => q.verified).length; };
+const setX = v => { xray = v; WORLD.xray.visible = v; $('xray').setAttribute('aria-pressed', v); };
+const crouch = v => { me.low = v; $('low').setAttribute('aria-pressed', v); $('low').firstChild.textContent = v ? 'قم ' : 'انزل '; };
+const place = (x, y, z, yaw) => { Object.assign(me, { x, y, z, yaw, pitch: -.1 }); };
+function setDevice(d) { device = d; minLevel = null; document.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === d)); for (const k in tools) tools[k].visible = k === d; $('meter').hidden = d === 'ear'; $('filters').hidden = $('probes').hidden = d !== 'sound'; $('wave').hidden = $('more').hidden = d !== 'sound'; $('thermo').hidden = d !== 'heat'; }
+
+// ---------------- sound library: hear each type on its own, then test yourself
+const lab = { h: null, type: null, stop() { this.h && this.h.stop(); this.h = null; this.type = null; },
+  play(t, mat, d) { AUDIO.init(); this.stop(); this.type = t; this.h = AUDIO.source(t, B.materials[mat].peak); this.level(d); AUDIO.earLevel(1); }, level(d) { this.h && this.h.levels(fade(d, 5.5) * S.types[this.type].base / 100, 0, 0); },
+  show() { let quiz = null; const real = Object.entries(S.types).filter(([, t]) => t.base);
+    openSheet('أصوات التسريبات', `<p>كذا تسمع التسريب من خلال السماعة، ومعها الصوت الكاذب عشان تفرّق بينهم. اضغط أي نوع، وحرك المسافة: كل ما بعدت خف الصوت لين يختفي.</p><div class="opts" id="lt">${real.map(([k, t]) => `<button data-l="${k}">${t.name}<small>${t.sound}</small></button>`).join('')}</div><label for="ld">المسافة <b id="ldv">0.3 م</b></label><input id="ld" type="range" min="0" max="5.5" step="0.1" value="0.3"><label for="lm">خامة الماسورة</label><select id="lm">${Object.entries(B.materials).map(([k, m]) => `<option value="${k}">${m.name}</option>`).join('')}</select><div class="opts"><button id="lq">اختبر سمعك</button><button id="ls">إيقاف الصوت</button></div><p id="lr" aria-live="polite">الأصوات مولّدة للتدريب، وليست تسجيلات ميدانية.</p>`);
+    const go = t => this.play(t, $('lm').value, +$('ld').value); $('lt').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; if (quiz) { $('lr').textContent = (b.dataset.l === quiz ? 'صحيح: ' : 'لا، هذا ') + S.types[quiz].name + '.'; quiz = null; return; } go(b.dataset.l); $('lr').textContent = S.types[b.dataset.l].name + ': ' + S.types[b.dataset.l].sound + '.'; };
+    $('ld').oninput = () => { $('ldv').textContent = $('ld').value + ' م'; this.level(+$('ld').value); }; $('lm').onchange = () => this.type && go(this.type); $('ls').onclick = () => this.stop(); $('lq').onclick = () => { quiz = real[Math.floor(Math.random() * real.length)][0]; $('ld').value = .3; $('ldv').textContent = '0.3 م'; go(quiz); $('lr').textContent = 'اسمع، ثم اضغط النوع اللي تتوقعه.'; }; } };
+const guide = () => openSheet('كيف تستخدمه', `<p><b>1. المحابس.</b> في كل دور 3 محابس تحت باب المنور: بارد وحار وصرف. شبّك الجهاز على واحد منها.</p><p><b>2. افحص بالموية.</b> عبّ الخط، طلّع الهواء المحبوس، ارفع الجيج للأخضر، واتركه 10 ثواني. إذا نزل فالخط فيه تسريب. الهواء المحبوس يخلي الجيج يبان ثابت وهو مو سليم.</p><p><b>3. البارد والحار: احقن هواء.</b> لما ينزل الجيج فجأة، الهواء وصل للتسريب. وجّه السماعة على أسفل الجدران: كل ما قربت علا صوت الفقاعات. للتأكد سكّر الهواء، وإذا وقف الصوت فهذا مكانه.</p><p><b>الصوت الكاذب:</b> بقبقة بطيئة ومنتظمة من موية راكدة، وما عندها علامة. اعكس الحقن: الكاذب يختفي والتسريب يبقى.</p><p><b>غاز التتبع:</b> للتسريب اللي صوته ضعيف. نفّس الخط، احقن الغاز، واستنى يطلع للسطح، ثم دوّر أعلى قراءة بجهاز الغاز. في الواقع ممكن ياخذ ساعات.</p><p><b>4. الصرف: موية بدون هواء.</b> بعد التعبئة قس العلامات بجهاز الرطوبة، أسفل جدران نفس الدور وفي سقف الدور اللي تحته. العلامة اللي ترتفع رطوبتها هي التسريب.</p><p><b>العداد:</b> في الحوش عند السور. إذا يلف وكل شي مسكّر ففيه موية تضيع، وسكّر الأدوار واحد واحد عشان تعرف أي دور. الصرف ما يبان عليه.</p><p><b>كاميرا الصرف:</b> من محبس الصرف. قدّمها داخل الماسورة وشوف الكسر بعينك، والنقطة البرتقالية في الخريطة هي مكان الكاميرا.</p><p><b>مجسات السماعة:</b> العصا دقيقة على الجدار، والميكروفون الأرضي يسمع أبعد من الأرض، والهيدروفون على المحبس يقول لك إن الخط يسرب بدون ما يحدد المكان.</p><p><b>5. اكشف وشخّص وأصلح.</b> بعدها عبّ الخط موية مرة ثانية وتأكد إن الجيج ثابت.</p><p>الدرجات: كل فتحة غلط، أو فتح لصمام الأمان، أو غلط في قائمة السلامة ينقص 5. الصمام يفتح عند 0.7 بار.</p><p>الضغوط والمدد هنا مبسطة للتدريب، وما تنفع لاختبار شبكة حقيقية.</p><p>الكيبورد: WASD أو الأسهم للمشي، والماوس للنظر. ‏E باب، ‏C اكشف، ‏F شخّص، ‏R أصلح، ‏V شبّك الجهاز أو فكه، ‏المسافة (Space) عبّ وارفع الضغط، ‏B طلّع الهواء المحبوس، ‏G احقن الهواء أو سكّره، ‏H اعكس الحقن، ‏T غاز التتبع، ‏Z نفّس وفضّ الخط، ‏K كاميرا الصرف، ‏M العداد، ‏Q انزل لأسفل الجدار، ‏1 إلى 5 الأجهزة، ‏Esc يحرر الماوس.</p><p>على الجوال: حرّك العصا اللي تحت يسار الشاشة عشان تمشي، واسحب بإصبعك في أي مكان ثاني عشان تلف الكاميرا.</p>`);
+
+// ---------------- input
+const keys = new Set(), move = { x: 0, y: 0 }; let locked = false; const coarse = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('touch', coarse);
+const busy = () => !started || view || !$('sheet').hidden;
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('sheet').hidden) return closeSheet(); if (busy() || /INPUT|SELECT/.test(e.target.tagName) && !/^(Key|Digit)/.test(e.code)) return; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); keys.add(e.code); if (e.repeat) return; const k = { KeyE: act.door, KeyC: act.open, KeyF: act.diagnose, KeyR: act.fix, KeyV: act.kit, KeyZ: act.vent, KeyB: act.bleed, KeyG: () => KIT.st.stage === 'water' ? act.inject() : act.air(), KeyH: act.swap, KeyT: act.gas, KeyM: () => act.meter(), KeyK: () => act.cam(), KeyQ: () => crouch(!me.low), KeyX: () => $('xray').click(), Digit1: () => setDevice('ear'), Digit2: () => setDevice('sound'), Digit3: () => setDevice('heat'), Digit4: () => setDevice('wet'), Digit5: () => setDevice('gas') }[e.code]; k && k(); });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+const look = (dx, dy, s) => { me.yaw -= dx * s; me.pitch = clamp(me.pitch - dy * s, -1.5, 1.5); }, ptr = new Map();
+canvas.addEventListener('pointerdown', e => { if (busy()) return; document.activeElement && document.activeElement.blur(); if (e.pointerType === 'mouse') { if (!locked && canvas.requestPointerLock) { try { const p = canvas.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch {} } } try { canvas.setPointerCapture(e.pointerId); } catch {} ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+addEventListener('pointermove', e => { if (locked) return look(e.movementX, e.movementY, .0023); const p = ptr.get(e.pointerId); if (!p) return; look(e.clientX - p.x, e.clientY - p.y, e.pointerType === 'mouse' ? .004 : .006); p.x = e.clientX; p.y = e.clientY; });
+// The stick has its own finger, so walking and looking work together. The further it is pushed, the faster the walk.
+{ const s = $('stick'), k = $('knob'); let id = null; const put = (x, y) => { move.x = x; move.y = y; k.style.transform = `translate(${x * 38}px,${y * 38}px)`; };
+  const drag = e => { const r = s.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } n < .14 ? put(0, 0) : put(x, y); };
+  s.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); document.activeElement && document.activeElement.blur(); id = e.pointerId; try { s.setPointerCapture(id); } catch {} drag(e); });
+  addEventListener('pointermove', e => { if (e.pointerId === id) drag(e); }); const end = e => { if (e.pointerId === id) { id = null; put(0, 0); } }; for (const t of ['pointerup', 'pointercancel']) addEventListener(t, end); s.addEventListener('lostpointercapture', end); s.oncontextmenu = e => e.preventDefault(); addEventListener('blur', () => { id = null; put(0, 0); }); }
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, true);
+const up = e => ptr.delete(e.pointerId); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; }); document.addEventListener('visibilitychange', () => AUDIO.hide(document.hidden));
+document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { setDevice(b.dataset.d); b.blur(); }); document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { act[b.dataset.act](); b.blur(); });
+for (const e of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) $('pump').addEventListener(e, () => holdPump = false); $('pump').addEventListener('pointerdown', e => { e.preventDefault(); holdPump = true; }); $('pump').oncontextmenu = e => e.preventDefault(); $('low').onclick = () => { crouch(!me.low); $('low').blur(); }; $('more').onclick = () => $('more').setAttribute('aria-expanded', $('meter').classList.toggle('open')); $('close').onclick = closeSheet; $('finish').onclick = report; $('xray').onclick = () => { if ($('mode').value === 'exam' && !over) return; setX(!xray); $('xray').blur(); };
+$('mode').onchange = () => { $('xray').hidden = $('mode').value === 'exam'; setX(false); newRound(); toast($('mode').value === 'exam' ? 'وضع الاختبار: بدون أشعة سينية وبدون تلميح.' : 'وضع التدريب.'); $('mode').blur(); };
+$('mute').onclick = () => { const m = $('mute').getAttribute('aria-pressed') !== 'true'; AUDIO.mute(m); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'الصوت مقفل' : 'الصوت شغال'; $('mute').blur(); }; $('vol').oninput = () => AUDIO.volume(+$('vol').value / 100);
+const filt = () => { if (+$('hp').value > +$('lp').value - 50) $('hp').value = +$('lp').value - 50; $('hpv').textContent = $('hp').value; $('lpv').textContent = $('lp').value; minLevel = null; AUDIO.filters(+$('hp').value, +$('lp').value); }; $('hp').oninput = $('lp').oninput = filt;
+$('pal').onchange = () => { thermal.uniforms.gray.value = +$('pal').value; };
+$('start').onclick = () => { AUDIO.init().catch(() => toast('المتصفح ما سمح بالصوت.')); AUDIO.volume(+$('vol').value / 100); hookSounds(); filt(); started = true; $('intro').hidden = true; toast('ابدأ من المحابس: افتح باب الغسيل قدامك، والمحابس الثلاثة على الجدار تحت باب المنور. شبّك الجهاز على البارد وعبّه موية.', 11000); };
+
+// ---------------- minimap, readout, frame
+const mc = $('map').getContext('2d'); function map() { const w = 180, k = w / 15, f = clamp(Math.round(me.y / B.FH), 0, 2), css = getComputedStyle($('map')); mc.clearRect(0, 0, w, 138); mc.save(); mc.translate(k * .5, k * .6); mc.scale(k, k); mc.fillStyle = 'rgba(0,30,62,.82)'; mc.fillRect(-.5, -.6, 15, 11.5); mc.strokeStyle = '#cfe6f5'; mc.lineWidth = .16; mc.beginPath();
+  for (const q of B.walls) { if (q.f !== f) continue; const o = B.openAt(f, q.axis, q.line, q.at + .5); if (o && o.kind !== 'window') continue; q.axis === 'z' ? (mc.moveTo(q.at, q.line), mc.lineTo(q.at + 1, q.line)) : (mc.moveTo(q.line, q.at), mc.lineTo(q.line, q.at + 1)); } mc.stroke(); if (view) { const [x, z] = view.pos; mc.fillStyle = '#ffb84d'; mc.beginPath(); mc.arc(x, z, .42, 0, 7); mc.fill(); } mc.translate(clamp(me.x, -.3, 14.3), clamp(me.z, -.3, 10.6)); mc.rotate(-me.yaw); mc.fillStyle = '#38c3f5'; mc.beginPath(); mc.moveTo(0, -.75); mc.lineTo(.48, .5); mc.lineTo(-.48, .5); mc.fill(); mc.restore();
+  const c = B.cell(f, me.x, me.z); $('where').textContent = c === '.' ? 'الحوش' : B.floors[f].name + '، ' + B.floors[f].rooms[c][0]; }
+const wc = $('wave').getContext('2d'); function wave() { const w = 260, h = 46; wc.fillStyle = '#04182c'; wc.fillRect(0, 0, w, h); const d = AUDIO.wave(); if (!d) return; wc.strokeStyle = '#63dbff'; wc.lineWidth = 1.6; wc.beginPath(); for (let x = 0; x < w; x++) { const y = h / 2 + (d[Math.floor(x * d.length / w)] - 128) / 128 * h * 1.3; x ? wc.lineTo(x, y) : wc.moveTo(x, y); } wc.stroke(); }
+let stepLen = 0, last = performance.now(), hud = 0;
+function walk(dt) { const f = clamp(+(keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown')) - move.y, -1, 1), s = clamp(+keys.has('KeyD') - keys.has('KeyA') + move.x, -1, 1); me.yaw -= (keys.has('ArrowRight') - keys.has('ArrowLeft')) * dt * 1.9; const n = Math.hypot(f, s); if (n < .08) return;
+  const v = (me.low ? 1.3 : 2.6) * dt / Math.max(1, n), sn = Math.sin(me.yaw), cs = Math.cos(me.yaw), dx = (-sn * f + cs * s) * v, dz = (-cs * f - sn * s) * v, ox = me.x, oz = me.z;
+  for (const [X, Z] of [[me.x + dx, me.z], [null, me.z + dz]]) { const x = X ?? me.x, z = X === null ? Z : me.z, h = WORLD.height(x, z, me.y); if (h === null || WORLD.blocked(x, z, h)) continue; me.x = x; me.z = z; me.y += (h - me.y) * Math.min(1, dt * 14); if (Math.abs(h - me.y) > .35) me.y = h; }
+  stepLen += Math.hypot(me.x - ox, me.z - oz); if (stepLen > .72) { stepLen = 0; AUDIO.fx.step(); } }
+function size() { const w = canvas.clientWidth, h = canvas.clientHeight, r = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2); if (canvas.width !== Math.floor(w * r) || canvas.height !== Math.floor(h * r)) { renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 82 : 72; cam.updateProjectionMatrix(); } }
+const dir = new T3.Vector3();
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt; size();
+  if (!busy()) walk(dt); const gy = WORLD.height(me.x, me.z, me.y); if (gy !== null) me.y += (gy - me.y) * Math.min(1, dt * 12);
+  me.eye += ((me.low ? .7 : 1.6) - me.eye) * Math.min(1, dt * 9); cam.position.set(me.x, me.y + me.eye, me.z); cam.rotation.set(me.pitch, me.yaw, 0); cam.updateMatrixWorld(); cam.getWorldDirection(dir); aim = WORLD.ray([cam.position.x, cam.position.y, cam.position.z], [dir.x, dir.y, dir.z], 12);
+  for (const d of WORLD.doors) { d.t += ((d.open ? 1 : 0) - d.t) * Math.min(1, dt * 7); d.p.rotation.y = d.base + d.t * 1.5; }
+  for (const q of issues) if (q.fixed && q.dry < 1) { q.dry = Math.min(1, q.dry + dt / 14); q.signs.forEach(s => s.mesh.material.opacity = 1 - q.dry * .85); }
+  pumpTick(dt); drip(dt); const lv = lab.h ? null : hear();
+  if (now - hud > 90) { hud = now; map(); const g = aim && aim.t < (device === 'sound' ? 3.6 : 2.2); let t = '--', bar = 0, n = device === 'sound' && !(KIT.st.v && KIT.st.stage === 'air') ? quiet() : 'قرّب ووجّه على سطح';
+    if (device === 'sound') { if (g) { const v = Math.round(clamp(lv + 4 + Math.random() * 2, 0, 99)); reading = v; minLevel = Math.min(minLevel ?? v, v); t = v; bar = v; n = probe === 'hydro' && !(valveNear() && valveNear() === KIT.st.v) ? 'المس المحبس المشبوك عليه الجهاز' : probe === 'ground' && aim.s.kind !== 'floor' ? 'حطه على الأرض' : lv < 5 ? quiet() : `أقل قراءة ${minLevel}`; } wave(); }
+    if (device === 'heat' && aim) { reading = tempAt(aim.p); t = reading.toFixed(1); bar = (reading - 16) * 5; n = 'حرارة السطح في منتصف الشاشة'; }
+    if (device === 'wet' && g) { reading = Math.round(wetAt(aim.p)); t = reading; bar = reading; n = reading > 60 ? 'مبلول' : reading > 25 ? 'رطوبة متوسطة' : 'جاف'; }
+    if (device === 'gas' && g) { reading = Math.round(gasAt(aim.p)); minLevel = Math.max(minLevel ?? 0, reading); t = reading; bar = reading / 9; n = `أعلى قراءة ${minLevel}`; }
+    $('num').textContent = t; $('unit').textContent = device === 'heat' ? '°C' : device === 'gas' ? 'ppm' : 'من 100'; $('fillbar').style.width = clamp(bar, 0, 100) + '%'; $('note').textContent = n;
+    const kv = valveNear(), ks = KIT.st, full = !!(ks.v && atPump()); $('gauge').hidden = !full; document.body.classList.toggle('rig', full); $('meter').hidden = full || view || device === 'ear'; $('chip').hidden = !ks.v || full;
+    if (ks.v) { const L = KIT.lim(), s = KIT.state(); $('chip').textContent = `ضغط ${ks.v.label}: ${KIT.show()} بار`; $('chip').dataset.s = s; if (full) { KIT.dial($('dial')); $('gline').textContent = ks.v.label; $('gmat').textContent = `${{ air: 'موية وهواء', gas: 'غاز تتبع', water: 'موية' }[ks.stage]}، الأخضر من ${L.lo} إلى ${L.hi}`; $('gnum').textContent = KIT.show(); $('gstate').textContent = status(); $('pump').firstChild.textContent = ks.stage === 'gas' ? 'ارفع الغاز ' : ks.stage === 'air' ? 'ارفع الهواء ' : ks.fill < 1 ? 'عبّ موية ' : 'ارفع ضغط الموية '; const dr = ks.v.sys === 'drain'; $('bleed').hidden = $('inject').hidden = $('tgas').hidden = dr || ks.stage !== 'water'; $('swap').hidden = ks.stage !== 'air'; $('bleed').disabled = ks.fill < 1 || !ks.trapped; $('inject').disabled = ks.fill < 1; $('air').hidden = ks.stage === 'water'; $('air').firstChild.textContent = feed(ks); $('gauge').dataset.s = s; } }
+    const d = doorNear(), c = canOpen(), q = near(), fx = issues.find(q => q.open && !q.fixed && dist([me.x, me.y + 1, me.z], q.src) < 2.8), show = (id, v, t) => { const b = $('a-' + id); b.hidden = !v; if (t) b.firstChild.textContent = t + ' '; };
+    show('door', d, d && d.open ? 'سكّر الباب' : 'افتح الباب'); $('air2').hidden = !ks.v || full || ks.stage === 'water' || over; $('air2').firstChild.textContent = feed(ks); $('swap2').hidden = !ks.v || full || ks.stage !== 'air' || over; show('open', c && !over && !kv, c && { floor: 'شيل البلاطة', ceil: 'افتح السقف', wall: 'افتح الجدار' }[c.kind]); show('diagnose', q && !q.fixed && !over, q && q.answer ? 'غيّر التشخيص' : 'شخّص'); show('fix', fx && !over, 'أصلح'); show('cam', kv && kv.sys === 'drain' && !over); show('meter', SIM.atMeter && SIM.atMeter() && !over); show('kit', kv && !over, kv && (ks.v === kv ? 'فك الجهاز' : `شبّك الجهاز على ${kv.label}`)); }
+  if (view) { view.render(renderer, dt, cam.aspect); requestAnimationFrame(frame); return; }
+  renderer.setScissorTest(false); renderer.clear(); renderer.render(WORLD.scene, cam);
+  if (device === 'heat') { const r = $('thermo').getBoundingClientRect(), c = canvas.getBoundingClientRect(), h = heat(); thermal.uniforms.h.value.forEach((v, i) => h[i] ? v.set(...h[i]) : v.set(0, -99, 0, 0)); WORLD.scene.overrideMaterial = thermal; const x = WORLD.xray.visible; WORLD.xray.visible = water.visible = false; renderer.setScissor(r.left - c.left + 10, c.bottom - r.bottom + 10, r.width - 20, r.height - 20); renderer.setScissorTest(true); renderer.clear(); renderer.render(WORLD.scene, cam); WORLD.scene.overrideMaterial = null; WORLD.xray.visible = x; water.visible = true; }
+  requestAnimationFrame(frame); }
+newRound(true); setDevice('ear'); requestAnimationFrame(frame);
+window.SIM = { get level() { return level; }, set level(v) { level = v; }, get plan() { return plan; }, get uses() { return uses; }, get wrong() { return wrong; }, get over() { return over; }, get secs() { return (over ? tEnd : time) - t0; }, get probe() { return probe; }, set probe(v) { probe = v; minLevel = null; }, get view() { return view; }, set view(v) { view = v; keys.clear(); }, train, toast, openSheet, closeSheet, valveNear, result, report, roomOf, setX, guide, lab: () => lab.show(), get ghost() { return ghost; }, get log() { return log; }, get unsafe() { return unsafe; }, me, crouch, place, act, setDevice, get issues() { return issues; }, get aim() { return aim; }, get reading() { return reading; }, newRound, keys };
+}
+</script>
+<script>
+// Batch three: water meter test, drain camera, listening probes, invoice, CSV, trainer library, leaderboard, levels menu.
+// Loaded after main.js and works through window.SIM. Nothing here changes how leaks sound or behave.
+{
+const $ = id => document.getElementById(id), B = BUILDING, S = SCENARIOS, T3 = THREE, act = SIM.act, FH = B.FH;
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const LV = { easy: 'مبتدئ', mid: 'متوسط', hard: 'متقدم' }, clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const real = () => SIM.issues.filter(q => q.real);
+
+// ---------------- saving: the shared store when this page has one, otherwise this browser only
+const mem = { get(k, d) { try { return JSON.parse(localStorage.getItem('swa-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('swa-' + k, JSON.stringify(v)); return true; } catch { return false; } } };
+const use = n => { try { return window.claude && claude.use ? Promise.resolve(claude.use(n)).catch(() => null) : Promise.resolve(null); } catch { return Promise.resolve(null); } };
+const dbP = use('db'), dlP = use('downloads'), wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+const store = {
+  async list(c) { const local = mem.get(c, []).map(d => ({ ...d, local: true })), db = await wait(dbP, 8000); if (!db) return { rows: local, shared: false };
+    try { const s = await wait(db.collection(c).limit(500).get(), 10000); if (!s) return { rows: local, shared: false }; return { rows: [...s.docs.map(d => ({ ...d.data(), id: d.id })), ...local], shared: true }; } catch { return { rows: local, shared: false }; } },
+  // Resolves 'shared', 'local' or 'failed', so the page can say where the entry really went.
+  async add(c, d) { const db = await wait(dbP, 8000); if (db) try { await db.collection(c).add(d); return 'shared'; } catch {} return mem.set(c, [...mem.get(c, []), { ...d, id: 'l' + Date.now() }]) ? 'local' : 'failed'; },
+  async del(c, r) { if (r.local) return mem.set(c, mem.get(c, []).filter(d => d.id !== r.id)); const db = await dbP; try { await db.collection(c).doc(r.id).delete(); return true; } catch { return false; } } };
+const WHERE = { shared: 'انحفظ في القائمة المشتركة.', local: 'انحفظ على هذا الجهاز فقط.', failed: 'ما انحفظ. المتصفح يمنع التخزين.' };
+const cell = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t) && isNaN(t)) t = "'" + t; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; $('sheetBody').append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok; } };
+async function csv(name, rows, out) { const text = '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'), d = await wait(dlP, 3000);
+  if (d) try { await d.save({ filename: name, data: text }); out.textContent = 'انحفظ الملف.'; return; } catch (e) { if (e && e.code === 'declined') { out.textContent = 'ألغيت الحفظ.'; return; } }
+  if (!window.claude) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); out.textContent = 'نزّلنا الملف.'; return; }   // opened as a plain file
+  out.textContent = await copy(text.slice(1)) ? 'التنزيل مو متاح هنا، فنسخنا الجدول. الصقه في ملف نصي واحفظه باسم ينتهي بـ .csv' : 'التنزيل والنسخ ممنوعين هنا.'; }
+// Deleting takes two presses, since dialogs are not available in the page.
+const twice = (b, go) => b.onclick = () => { if (b.dataset.sure) return go(); b.dataset.sure = 1; b.textContent = 'متأكد؟'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'احذف'; }, 3000); };
+
+// ---------------- water meter. Water lost on the supply lines is refilled through the meter; drains never show on it.
+const RATE = { pin: .5, crack: 3, joint: 1.2, hair: .1 }, METER = [14.8, .1, 11.8];   // litres a minute, training values
+const lost = (floors = [1, 1, 1]) => real().filter(q => !q.fixed && q.pipe.sys !== 'drain' && floors[q.pipe.f] && !(KIT.st.v && KIT.zone(q.pipe) === KIT.st.v.id)).reduce((s, q) => s + RATE[q.type], 0);
+const atMeter = () => SIM.me.y < 1 && Math.hypot(SIM.me.x - METER[0], SIM.me.z - METER[2]) < 1.9;
+act.meter = () => { if (!atMeter() || SIM.over) return; let L = 0, turn = 0, t = 0, last = performance.now(), key = '';
+  SIM.openSheet('فحص العداد', `<p>كل الحنفيات مسكّرة. إذا المثلث الأحمر يلف، ففيه موية تضيع. سكّر محابس الأدوار واحد واحد وشوف متى يوقف.</p><canvas id="mdial" width="420" height="420" aria-label="وجه العداد"></canvas><p id="mnote" role="status"></p><div class="checks"><label><input type="checkbox" id="m9" checked> مدخل خزان الموية مفتوح</label>${B.floors.map((f, i) => `<label><input type="checkbox" id="m${i}" checked> محبس ${f.name} مفتوح</label>`).join('')}</div><p>الصرف ما يبان على العداد. وفي الواقع الخزان يأخر القراءة، فتنتظر أطول.</p>`);
+  const g = $('mdial').getContext('2d'), tick = now => { const c = $('mdial'); if (!c || $('sheet').hidden) return; const dt = Math.min(.1, (now - last) / 1000); last = now;
+    const on = [0, 1, 2].map(i => $('m' + i).checked), inlet = $('m9').checked, k = on.join() + inlet, r = inlet ? lost(on) : 0; if (k !== key) { key = k; t = 0; } const before = t; t += dt; L += r * dt / 60; turn += r * dt * 1.6;
+    if (before < 5 && t >= 5) SIM.uses.meter.push({ on: on.map((v, i) => v && B.floors[i].name).filter(Boolean).join('، ') || 'كل الأدوار مسكّرة', inlet, r });
+    $('mnote').textContent = t < 5 ? `راقب العداد: ${Math.ceil(5 - t)}` : r ? `العداد يلف: تقريباً ${r.toFixed(1)} لتر في الدقيقة.` : 'العداد واقف.';
+    g.clearRect(0, 0, 420, 420); g.beginPath(); g.arc(210, 210, 200, 0, 7); g.fillStyle = '#1f6fb2'; g.fill(); g.beginPath(); g.arc(210, 210, 176, 0, 7); g.fillStyle = '#f7fafc'; g.fill(); g.fillStyle = g.strokeStyle = '#12304f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+    for (let i = 0; i < 50; i++) { const a = i / 50 * 6.2832, R = i % 5 ? 160 : 150; g.lineWidth = i % 5 ? 2 : 4; g.beginPath(); g.moveTo(210 + Math.cos(a) * R, 210 + Math.sin(a) * R); g.lineTo(210 + Math.cos(a) * 170, 210 + Math.sin(a) * 170); g.stroke(); }
+    g.fillStyle = '#12304f'; g.fillRect(100, 118, 220, 46); g.fillStyle = '#fff'; g.font = '600 32px Arial'; g.fillText((48213 + L).toFixed(2).padStart(9, '0'), 210, 142); g.fillStyle = '#12304f'; g.font = '500 20px Arial'; g.fillText('L', 210, 186);
+    g.save(); g.translate(210, 262); g.rotate(turn); g.beginPath(); for (let i = 0; i < 3; i++) g.lineTo(Math.cos(i * 2.0944 - 1.5708) * 44, Math.sin(i * 2.0944 - 1.5708) * 44); g.closePath(); g.fillStyle = '#d92b2b'; g.fill(); g.beginPath(); g.arc(0, -26, 6, 0, 7); g.fillStyle = '#fff'; g.fill(); g.restore(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+
+// ---------------- drain camera: drive a small camera from the drain valve towards any fixture on that floor
+const NAMES = { sink: 'مجلى المطبخ', wash: 'الغسالة', serv: 'حوض الغسيل', wc: 'الكرسي، الحمام الرئيسي', bas: 'مغسلة الحمام الرئيسي', sh: 'شاور الحمام الرئيسي', wc1: 'الكرسي، الحمام المشترك', bas1: 'مغسلة الحمام المشترك', sh1: 'شاور الحمام المشترك' };
+const routes = f => { const pre = ['g', 'f', 's'][f], main = d => B.pipes.find(p => p.id === `${pre}-d-${d}`).pts;
+  return Object.keys(NAMES).flatMap(k => { const p = B.pipes.find(p => p.id === `${pre}-d-${k}`); if (!p) return []; const m = main(p.pts[p.pts.length - 1][0] < 6.5 ? 'w' : 'e'), pts = [m[1], ...p.pts.slice().reverse()].map(v => [...v]); return [{ k, name: k === 'sh1' || k === 'bas1' || k === 'wc1' ? NAMES[k] : f === 1 ? NAMES[k] : NAMES[k].replace('الحمام الرئيسي', 'دورة المياه'), pts }]; }); };
+const pscene = new T3.Scene(), pcam = new T3.PerspectiveCamera(92, 1, .002, 12), lamp = new T3.PointLight('#fff4de', 1.5, 1.5, 1.4); pscene.background = new T3.Color('#050708'); pcam.add(lamp); pscene.add(pcam, new T3.AmbientLight('#ffffff', .1)); let tube = null, cam = null; const hold = { f: 0 };
+const paint = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; return t; }, R = Math.random;
+const wallTex = paint(512, 512, g => { g.fillStyle = '#c9ccc6'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(${R() < .7 ? '70,58,38' : '255,255,255'},${R() * .12})`; g.fillRect(R() * 512, R() * 512, 4 + R() * 60, 1 + R() * 3); } }); wallTex.wrapS = wallTex.wrapT = T3.RepeatWrapping;
+const flaw = type => paint(256, 256, g => { g.lineCap = g.lineJoin = 'round'; const s = g.createRadialGradient(128, 128, 10, 128, 128, 124); s.addColorStop(0, 'rgba(72,48,22,.75)'); s.addColorStop(1, 'rgba(72,48,22,0)'); g.fillStyle = s; g.fillRect(0, 0, 256, 256); g.strokeStyle = g.fillStyle = '#0a0806';
+  const jag = (w, n, a) => { g.lineWidth = w; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(24 + 208 * i / n, 128 + (R() - .5) * a); g.stroke(); };
+  if (type === 'crack') { jag(17, 9, 74); jag(8, 7, 120); } if (type === 'hair') jag(3, 14, 26); if (type === 'pin') { g.beginPath(); g.arc(128, 128, 21, 0, 7); g.fill(); } });
+function build(r) { if (tube) { pscene.remove(tube); tube.traverse(o => { o.geometry && o.geometry.dispose(); }); } tube = new T3.Group(); pscene.add(tube); const rad = .05, P = r.pts.map(p => new T3.Vector3(...p)).filter((p, i, a) => !i || p.distanceTo(a[i - 1]) > .01), d = [];
+  P.forEach((p, i) => { if (!i || i === P.length - 1) return d.push(p); const a = P[i - 1], c = P[i + 1], q = Math.min(.14, p.distanceTo(a) / 2, p.distanceTo(c) / 2), A = p.clone().lerp(a, q / p.distanceTo(a)), C = p.clone().lerp(c, q / p.distanceTo(c)); for (let t = 0; t <= 1; t += .125) d.push(new T3.Vector3().addScaledVector(A, (1 - t) ** 2).addScaledVector(p, 2 * t * (1 - t)).addScaledVector(C, t * t)); });
+  const path = new T3.CurvePath(); d.forEach((p, i) => i && p.distanceTo(d[i - 1]) > 1e-4 && path.add(new T3.LineCurve3(d[i - 1], p))); const len = path.getLength(); path.arcLengthDivisions = 400; const map = wallTex.clone(); map.needsUpdate = true; map.repeat.set(len * 2.5, 1);
+  tube.add(new T3.Mesh(new T3.TubeGeometry(path, Math.ceil(len / .025), rad, 24), new T3.MeshPhongMaterial({ map, side: T3.BackSide, shininess: 40, specular: 0x222222 })));
+  const up = new T3.Vector3(0, 1, 0), zed = new T3.Vector3(0, 0, 1), ring = (at, w, col) => { const m = new T3.Mesh(new T3.TorusGeometry(rad, w, 8, 32), new T3.MeshPhongMaterial({ color: col })); m.position.copy(path.getPointAt(at)); m.quaternion.setFromUnitVectors(zed, path.getTangentAt(at)); tube.add(m); return m; };
+  for (let s = .7; s < len; s += 1) ring(s / len, .0018, '#7d8380');
+  const total = r.pts.slice(1).reduce((s, p, i) => s + dist(p, r.pts[i]), 0), marks = [];
+  for (const q of real()) { if (q.fixed || q.pipe.sys !== 'drain') continue; const s = S.snap({ pts: r.pts }, q.src); if (s.dist > .08) continue; const u = Math.min(.985, Math.max(.01, s.at / total)); marks.push({ q, at: u * len, seen: false });
+    if (q.type === 'joint') { ring(u, .009, '#0a0806'); const b = ring(Math.min(1, u + .03 / len), .005, '#6b5230'); b.position.y -= .008; continue; }
+    const m = new T3.Mesh(new T3.CylinderGeometry(rad * .96, rad * .96, .1, 20, 1, true, 0, 2.1), new T3.MeshPhongMaterial({ map: flaw(q.type), transparent: true, side: T3.DoubleSide, depthWrite: false })); m.position.copy(path.getPointAt(u)); m.quaternion.setFromUnitVectors(up, path.getTangentAt(u)); tube.add(m); }
+  return { path, len, marks, s: Math.min(.12, len / 2), up: new T3.Vector3(0, 1, 0), fresh: true }; }
+const under = p => { const f = cam.f, r = B.cell(f, Math.min(13.9, Math.max(.1, p.x)), Math.min(9.9, Math.max(.1, p.z))), n = B.floors[f].rooms[r]; return `تحت ${n ? n[0] : 'المبنى'}، ${B.floors[f].name}`; };
+act.cam = () => { const v = SIM.valveNear(); if (!v || v.sys !== 'drain' || SIM.over) return; if (KIT.st.v === v) return SIM.toast('خط الصرف مشبوك عليه الجهاز. نفّس وفك الجهاز، وبعدها دخّل الكاميرا.');
+  const L = routes(v.f); document.exitPointerLock && document.exitPointerLock(); SIM.uses.cam++; cam = { f: v.f, L, t: performance.now() }; $('croute').innerHTML = L.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join(''); Object.assign(cam, build(L[0])); $('campanel').hidden = false; document.body.classList.add('incam'); SIM.view = view; SIM.toast('أنت داخل ماسورة الصرف. قدّم الكاميرا وانتبه لجدار الماسورة والوصلات.', 6000); $('cf').focus(); };
+const leave = () => { SIM.view = null; hold.f = 0; $('campanel').hidden = true; document.body.classList.remove('incam'); };
+const look = new T3.Vector3(), mt = new T3.Matrix4(), tq = new T3.Quaternion();
+const view = { get pos() { const p = cam.path.getPointAt(cam.s / cam.len); return [p.x, p.z, cam.f]; }, render(renderer, dt, aspect) { cam.s = Math.min(cam.len - .03, Math.max(.04, cam.s + hold.f * dt * .38)); const u = cam.s / cam.len, p = cam.path.getPointAt(u), t = cam.path.getTangentAt(u);
+  cam.up.addScaledVector(t, -cam.up.dot(t)); if (cam.up.lengthSq() < .01) cam.up.set(0, 0, 1).addScaledVector(t, -t.z); cam.up.normalize(); look.copy(cam.path.getPointAt(Math.min(1, u + .12 / cam.len))); if (look.distanceTo(p) < .02) look.copy(p).add(t); pcam.position.copy(p).addScaledVector(cam.up, -.006); mt.lookAt(pcam.position, look, cam.up); tq.setFromRotationMatrix(mt); cam.fresh ? pcam.quaternion.copy(tq) : pcam.quaternion.slerp(tq, Math.min(1, dt * 9)); cam.fresh = false;
+  if (pcam.aspect !== aspect) { pcam.aspect = aspect; pcam.updateProjectionMatrix(); } $('cdist').textContent = cam.s.toFixed(1); $('cwhere').textContent = under(p);
+  for (const m of cam.marks) if (!m.seen && Math.abs(m.at - cam.s) < .16) { m.seen = true; SIM.uses.seen.push(`${$('croute').selectedOptions[0].textContent}، على بعد ${m.at.toFixed(1)} م من المحبس`); if (SIM.train()) SIM.toast('وقّف، فيه شي على جدار الماسورة. احفظ المسافة والمكان، وبعدها اكشف عنه من السقف أو الجدار اللي يقابله.', 8000); }
+  renderer.setScissorTest(false); renderer.clear(); renderer.render(pscene, pcam); } };
+$('croute').onchange = () => { Object.assign(cam, build(cam.L[+$('croute').value])); }; $('cx').onclick = leave;
+for (const [id, d] of [['cf', 1], ['cb', -1]]) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); hold.f = d; }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(e, () => hold.f = 0); $(id).oncontextmenu = e => e.preventDefault(); }
+addEventListener('keydown', e => { if (!SIM.view || !$('sheet').hidden) return; const d = { ArrowUp: 1, KeyW: 1, ArrowDown: -1, KeyS: -1 }[e.code]; if (d && e.target.id !== 'croute') { e.preventDefault(); hold.f = d; } if (e.code === 'Space' && /^c[fb]$/.test(e.target.id)) { e.preventDefault(); hold.f = e.target.id === 'cf' ? 1 : -1; } if (e.code === 'Escape' || e.code === 'KeyK' && !e.repeat && performance.now() - cam.t > 250) leave(); });
+addEventListener('keyup', () => hold.f = 0); addEventListener('blur', () => hold.f = 0);
+
+// ---------------- listening probes
+$('probe').onchange = () => { SIM.probe = $('probe').value; SIM.toast({ rod: 'عصا التلامس: دقيقة، حطها على الجدار قريب من التسريب.', ground: 'الميكروفون الأرضي: حطه على الأرض. يسمع أبعد، بس مكانه مو دقيق.', hydro: 'الهيدروفون: المس فيه المحبس المشبوك عليه الجهاز. يقول لك إن الخط يسرب، وما يحدد المكان.' }[SIM.probe], 6000); $('probe').blur(); };
+
+// ---------------- invoice
+const PRICES = { visit: ['زيارة وفحص مبدئي', 150], line: ['اختبار ضغط لخط', 80], gas: ['غاز تتبع', 250], cam: ['تصوير خط صرف', 200], wall: ['فتح وترميم جدار', 120], ceil: ['فتح وترميم سقف', 150], floor: ['فتح وترميم بلاط', 140], fix: ['إصلاح تسريب', 180] };
+const price = () => ({ ...Object.fromEntries(Object.entries(PRICES).map(([k, v]) => [k, v[1]])), ...mem.get('prices', {}) }), money = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function billRows() { const P = price(), n = { visit: 1, line: new Set(SIM.log.map(t => t.line)).size, gas: SIM.uses.gas, cam: SIM.uses.cam, wall: 0, ceil: 0, floor: 0, fix: real().filter(q => q.fixed).length }, bad = { wall: 0, ceil: 0, floor: 0 }; SIM.uses.open.forEach(o => (o.hit ? n : bad)[o.kind]++);
+  const rows = Object.keys(PRICES).filter(k => n[k]).map(k => ({ name: PRICES[k][0], n: n[k], p: P[k], t: n[k] * P[k] })), sub = rows.reduce((s, r) => s + r.t, 0), vat = sub * .15, loss = Object.keys(bad).reduce((s, k) => s + bad[k] * P[k], 0); return { rows, sub, vat, total: sub + vat, loss, bad: bad.wall + bad.ceil + bad.floor }; }
+const billText = () => { const b = billRows(); return ['فاتورة فحص تسريبات (تدريب، أسعار تجريبية)', ...b.rows.map(r => `${r.name}: ${r.n} × ${money(r.p)} = ${money(r.t)} ريال`), `المجموع: ${money(b.sub)} ريال`, `الضريبة 15%: ${money(b.vat)} ريال`, `الإجمالي: ${money(b.total)} ريال`].join('\n'); };
+function bill() { const b = billRows(), P = price(), day = real().reduce((s, q) => s + RATE[q.type] * 1440, 0);
+  SIM.openSheet('فاتورة الفحص', `<table><thead><tr><th>البند</th><th>العدد</th><th>السعر</th><th>المجموع</th></tr></thead><tbody>${b.rows.map(r => `<tr><td>${r.name}</td><td>${r.n}</td><td>${money(r.p)}</td><td>${money(r.t)}</td></tr>`).join('')}</tbody></table><p>المجموع ${money(b.sub)}، والضريبة 15% ${money(b.vat)}</p><p class="big">${money(b.total)} ريال</p><p>${b.bad ? `الفتحات الغلط ما يدفعها العميل. ترميمها كلّفك ${money(b.loss)} ريال.` : 'ما فيه فتحات غلط، فما عليك خسارة.'}</p><p>التسريبات في هذي الجولة كانت تضيّع تقريباً ${Math.round(day).toLocaleString('en-US')} لتر في اليوم، والرقم تقديري للتدريب.</p><div class="opts"><button id="bcopy">انسخ الفاتورة</button><button id="bback">ارجع للنتيجة</button></div><p id="bout" aria-live="polite"></p><details><summary>عدّل الأسعار</summary><p>الأسعار تجريبية. حط أسعارك وتنحفظ على هذا الجهاز.</p>${Object.entries(PRICES).map(([k, v]) => `<label class="pr">${v[0]}<input type="number" min="0" max="99999" step="5" inputmode="decimal" id="p-${k}" value="${P[k]}"></label>`).join('')}<button id="bsave" class="main">احسب من جديد</button></details>`);
+  $('bback').onclick = SIM.report; $('bcopy').onclick = async () => { $('bout').textContent = await copy(billText()) ? 'انتسخت الفاتورة.' : 'النسخ ممنوع هنا.'; }; $('bsave').onclick = () => { mem.set('prices', Object.fromEntries(Object.keys(PRICES).map(k => [k, Math.min(99999, Math.max(0, +$('p-' + k).value || 0))]))); bill(); }; }
+
+// ---------------- result sheet additions: save the score, invoice, CSV
+let saved = false; SIM.onRound = () => { saved = false; if (SIM.view) leave(); };
+const roundRows = () => { const r = SIM.result(); return [['القسم', 'البند', 'التفاصيل', 'النتيجة'], ['الجولة', 'المستوى', SIM.plan ? 'سيناريو المدرب: ' + SIM.plan.name : LV[SIM.level], SIM.train() ? 'تدريب' : 'اختبار'], ['الجولة', 'الدرجة', 'من 100', r.total], ['الجولة', 'المدة', 'دقيقة:ثانية', clock(SIM.secs)], ['الجولة', 'فتحات غلط', '', SIM.wrong], ['الجولة', 'أخطاء السلامة', '', SIM.unsafe],
+  ...SIM.log.map(t => ['اختبار موية', t.line, `من ${t.p0.toFixed(2)} إلى ${t.p1.toFixed(2)} بار خلال ${t.sec} ث`, t.ok ? (t.trapped ? 'غير معتمد' : 'سليم') : 'تسريب']), ...SIM.uses.meter.map(m => ['عداد', m.inlet ? m.on : 'مدخل الخزان مسكّر', 'لتر/دقيقة', m.r.toFixed(1)]), ...SIM.uses.seen.map(t => ['كاميرا', t, '', 'عيب']),
+  ...real().map(q => ['تسريب', SIM.roomOf(q), S.types[q.type].name + (q.answer ? '، التشخيص: ' + S.types[q.answer].name : ''), q.verified ? 'انصلح وتأكد' : q.fixed ? 'انصلح' : q.open ? 'انكشف' : 'ما انكشف'])]; };
+SIM.onReport = () => { const box = document.createElement('div'); box.innerHTML = `<label for="nm">اسم المتدرب</label><input id="nm" type="text" maxlength="40" autocomplete="off"><button id="svb" class="main">احفظ في لوحة الصدارة</button><p id="svo" aria-live="polite"></p><div class="opts"><button id="billb">الفاتورة</button><button id="csvb">ملف CSV للجولة</button></div>`; $('sheetBody').append(box);
+  $('nm').value = mem.get('name', ''); $('billb').onclick = bill; $('csvb').onclick = () => csv('leak-round.csv', roundRows(), $('svo')); const b = $('svb'); if (saved) { b.disabled = true; b.textContent = 'انحفظت هذي النتيجة'; }
+  b.onclick = async () => { const name = $('nm').value.trim(); if (!name) { $('svo').textContent = 'اكتب اسم المتدرب أول.'; $('nm').focus(); return; } b.disabled = true; $('svo').textContent = 'جاري الحفظ…'; mem.set('name', name); const w = await store.add('scores', { name, level: SIM.plan ? 'plan' : SIM.level, plan: SIM.plan ? SIM.plan.name : '', mode: SIM.train() ? 'train' : 'exam', score: SIM.result().total, sec: Math.round(SIM.secs), wrong: SIM.wrong, at: new Date().toISOString() }); saved = w !== 'failed'; if ($('svo')) $('svo').textContent = WHERE[w]; if (!saved) b.disabled = false; }; };
+
+// ---------------- leaderboard
+async function board() { SIM.openSheet('لوحة الصدارة', '<label for="lf">اعرض</label><select id="lf"><option value="">كل النتائج</option><option value="exam">الاختبار فقط</option><option value="easy">مبتدئ</option><option value="mid">متوسط</option><option value="hard">متقدم</option><option value="plan">سيناريوهات المدرب</option></select><div id="lb"><p>جاري التحميل…</p></div><div class="opts"><button id="lcsv">ملف CSV للنتائج</button></div><p id="lo" aria-live="polite"></p>');
+  const { rows, shared } = await store.list('scores'); if (!$('lb')) return; const all = rows.filter(r => typeof r.score === 'number').sort((a, b) => b.score - a.score || a.sec - b.sec), lvl = r => r.level === 'plan' ? r.plan || 'سيناريو' : LV[r.level] || '', pick = () => { const f = $('lf').value; return all.filter(r => !f || (f === 'exam' ? r.mode === 'exam' : r.level === f)); };
+  const draw = () => { const L = pick().slice(0, 100); $('lb').innerHTML = `<p>${shared ? 'النتائج مشتركة بين كل من يفتح الرابط بحسابه.' : 'النتائج محفوظة على هذا الجهاز فقط.'}</p>` + (L.length ? L.map((r, i) => `<div class="row lr"><b>${i + 1}</b><span><b>${esc(r.name)}</b><br>${esc(lvl(r))}، ${r.mode === 'exam' ? 'اختبار' : 'تدريب'}، ${clock(+r.sec || 0)}، ${esc(new Date(r.at).toLocaleDateString('en-GB'))}</span><b class="pt">${+r.score}</b><button data-i="${i}">احذف</button></div>`).join('') : '<p>ما فيه نتائج للحين. كمّل جولة واحفظ درجتك من صفحة النتيجة.</p>');
+    $('lb').querySelectorAll('[data-i]').forEach(b => twice(b, async () => { const r = L[+b.dataset.i]; if (await store.del('scores', r)) { all.splice(all.indexOf(r), 1); draw(); } else $('lo').textContent = 'ما عندك صلاحية الحذف.'; })); };
+  draw(); $('lf').onchange = draw; $('lcsv').onclick = () => csv('leaderboard.csv', [['الاسم', 'الدرجة', 'المستوى', 'الوضع', 'المدة بالثواني', 'فتحات غلط', 'التاريخ'], ...pick().map(r => [r.name, r.score, lvl(r), r.mode === 'exam' ? 'اختبار' : 'تدريب', r.sec, r.wrong, String(r.at).slice(0, 10)])], $('lo')); }
+
+// ---------------- trainer library: fixed scenarios, so a whole class gets the same leaks
+const leakName = l => `${SIM.roomOf(l)}، ${S.types[l.type].name}`;
+const run = p => { SIM.closeSheet(); $('mode').value = p.exam ? 'exam' : 'train'; $('xray').hidden = !!p.exam; SIM.setX(false); SIM.newRound({ name: p.name, leaks: p.leaks, decoys: p.decoys, ghost: !!p.ghost }); SIM.place(5.5, 0, 9, 0); SIM.toast(`بدأ السيناريو: ${p.name}. عدد التسريبات ${real().length}.`, 7000); };
+const valid = p => p && typeof p.name === 'string' && Array.isArray(p.leaks) && p.leaks.length && p.leaks.every(id => S.leaks.some(l => l.id === id));
+async function library() { SIM.openSheet('مكتبة المدرب', '<p>جهّز سيناريو ثابت، وكل المتدربين يحلون نفس التسريبات.</p><button id="ln" class="main">سيناريو جديد</button><div id="ll"><p>جاري التحميل…</p></div><p id="lo" aria-live="polite"></p>'); $('ln').onclick = editor;
+  const { rows, shared } = await store.list('scenarios'); if (!$('ll')) return; let L = rows.filter(valid).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const draw = () => { $('ll').innerHTML = `<p>${shared ? 'السيناريوهات تظهر لكل من يفتح الرابط بحسابه.' : 'السيناريوهات محفوظة على هذا الجهاز فقط.'}</p>` + (L.length ? L.map((p, i) => `<div class="row lr"><span><b>${esc(p.name)}</b><br>التسريبات ${p.leaks.length}، ${p.exam ? 'اختبار' : 'تدريب'}</span><button data-p="${i}">ابدأ</button><button data-i="${i}">احذف</button></div>`).join('') : '<p>ما فيه سيناريوهات للحين.</p>'); $('ll').querySelectorAll('[data-p]').forEach(b => b.onclick = () => run(L[+b.dataset.p]));
+    $('ll').querySelectorAll('[data-i]').forEach(b => twice(b, async () => { const p = L[+b.dataset.i]; if (await store.del('scenarios', p)) { L = L.filter(q => q !== p); draw(); } else $('lo').textContent = 'ما عندك صلاحية الحذف.'; })); }; draw(); }
+function editor() { SIM.openSheet('سيناريو جديد', `<label for="sn">اسم السيناريو</label><input id="sn" type="text" maxlength="60" autocomplete="off"><p>اختر من 1 إلى 5 تسريبات.</p>${B.floors.map((f, i) => `<details${i ? '' : ' open'}><summary>${f.name}</summary><div class="checks">${S.leaks.filter(l => l.signs[0].f === i).map(l => `<label><input type="checkbox" data-k="${l.id}"> ${leakName(l)}، ${l.signs[0].surf === 'ceil' ? 'السقف' : 'أسفل الجدار'}</label>`).join('')}</div></details>`).join('')}<label for="sd">علامات تضلل المتدرب</label><select id="sd"><option value="0">بدون</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select><div class="checks"><label><input type="checkbox" id="sg" checked> أضف صوت كاذب إذا فيه مكان مناسب</label><label><input type="checkbox" id="sx"> وضع الاختبار</label></div><p id="so" class="warn" aria-live="polite"></p><div class="opts"><button id="ss" class="main">احفظ السيناريو</button><button id="sp">جربه بدون حفظ</button></div>`);
+  const read = () => { const leaks = [...document.querySelectorAll('[data-k]:checked')].map(b => b.dataset.k), name = $('sn').value.trim(); if (!leaks.length || leaks.length > 5) { $('so').textContent = 'اختر من 1 إلى 5 تسريبات.'; return null; } return { name, leaks, decoys: S.decoys.map(d => [Math.random(), d.id]).sort((a, b) => a[0] - b[0]).slice(0, +$('sd').value).map(d => d[1]), ghost: $('sg').checked, exam: $('sx').checked, at: new Date().toISOString() }; };
+  $('sp').onclick = () => { const p = read(); if (p) run({ ...p, name: p.name || 'تجربة' }); }; $('ss').onclick = async () => { const p = read(); if (!p) return; if (!p.name) { $('so').textContent = 'اكتب اسم السيناريو.'; $('sn').focus(); return; } $('ss').disabled = true; $('so').textContent = 'جاري الحفظ…'; const w = await store.add('scenarios', p); if (!$('so')) return; if (w === 'failed') { $('ss').disabled = false; $('so').textContent = WHERE.failed; return; } await library(); if ($('lo')) $('lo').textContent = WHERE[w]; }; }
+
+// ---------------- menu and levels
+const NOTE = { easy: 'تسريبين في خطوط الموية، بدون صوت كاذب', mid: '3 تسريبات، منها الصرف أحياناً', hard: '4 تسريبات، فيها شرخ شعري وصرف، وعلامات مضللة أكثر' };
+const setLevel = k => { SIM.level = k; mem.set('level', k); };
+const levels = () => { SIM.openSheet('اختر المستوى', `<p>تبدأ جولة جديدة على طول.</p><div class="opts">${Object.keys(LV).map(k => `<button data-lv="${k}" aria-pressed="${!SIM.plan && SIM.level === k}">${LV[k]}<small>${NOTE[k]}</small></button>`).join('')}</div>`); document.querySelectorAll('#sheetBody [data-lv]').forEach(b => b.onclick = () => { setLevel(b.dataset.lv); SIM.closeSheet(); SIM.setX(false); SIM.newRound(); SIM.place(5.5, 0, 9, 0); SIM.toast(`المستوى ${LV[SIM.level]}. عدد التسريبات ${real().length}.`); }); };
+$('menu').onclick = () => { SIM.openSheet('القائمة', `<div class="opts">${[['levels', 'المستوى', SIM.plan ? 'سيناريو المدرب: ' + esc(SIM.plan.name) : 'الحالي: ' + LV[SIM.level]], ['library', 'مكتبة المدرب', 'سيناريوهات ثابتة للمتدربين'], ['board', 'لوحة الصدارة', 'درجات المتدربين'], ['practice', 'جرب السماعة', 'تسريب جاهز تسمعه على طول'], ['lab', 'الأصوات', 'اسمع كل نوع واختبر سمعك'], ['guide', 'الدليل', 'طريقة الاستخدام والأزرار']].map(([k, a, b]) => `<button data-m="${k}">${a}<small>${b}</small></button>`).join('')}</div>`); const go = { levels, library, board, practice, lab: SIM.lab, guide: SIM.guide }; document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => go[b.dataset.m]()); };
+const introLv = k => document.querySelectorAll('#intro [data-lv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lv === k));
+document.querySelectorAll('#intro [data-lv]').forEach(b => b.onclick = () => { setLevel(b.dataset.lv); introLv(b.dataset.lv); SIM.newRound(b.dataset.lv === 'mid'); }); { const k = mem.get('level', 'mid'); if (LV[k] && k !== 'mid') { SIM.level = k; SIM.newRound(); } introLv(SIM.level); }
+// Practice: one known leak with its line already filled and air already bubbling, so the first thing heard is the leak itself.
+const practice = () => { run({ name: 'تجربة السماعة', leaks: ['f-heater'], decoys: [], ghost: false, exam: false }); KIT.attach(KIT.valves.find(v => v.id === '1hot')); Object.assign(KIT.st, { fill: 1, trapped: false, p: .4 }); KIT.inject(); Object.assign(KIT.st, { set: .4, reach: 1 }); $('probe').value = SIM.probe = 'rod'; SIM.crouch(true); SIM.place(1.7, 3.6, 1.4, -Math.PI / 2); SIM.me.pitch = -.1; SIM.setDevice('sound'); SIM.toast('التسريب ورا الجدار اللي قدامك، والهواء شغال. امش له بالسماعة واسمع كيف يعلى الصوت، وبعدها ابعد عنه.', 14000); };
+$('try').onclick = () => { $('start').click(); practice(); };
+SIM.atMeter = atMeter; SIM.extra = { build, routes, lost, store, billRows, roundRows, board, library, run, get cam() { return cam; } };
+}
+</script>
+</body>
+</html>
